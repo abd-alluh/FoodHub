@@ -57,7 +57,7 @@
 
 | # | القرار | الخيارات | التوصية | القرار النهائي |
 |---|---|---|---|---|
-| **D1** | تشغيل PostgreSQL محليًا | **(أ) Docker Compose + Flyway** / (ب) Postgres محلي + Flyway | **(أ)** لو Docker شغال على جهازك | ⬜ لم يُحسم بعد |
+| **D1** | تشغيل PostgreSQL محليًا | **(أ) Docker Compose + Flyway** / (ب) Postgres محلي + Flyway | **(أ)** لو Docker شغال على جهازك | ✅ **تم الحسم (2026-12-25):** Flyway + `ddl-auto: validate` على Postgres 19 المحلي (لعدم تثبيت Docker حاليًا) + `docker-compose.yml` جاهز لأي جهاز فيه Docker |
 | **D2** | نطاق v1.0 | **(أ) Customer E2E + Thin Owner Portal** / (ب) Customer فقط (v0.9) | **(أ)** | ⬜ لم يُحسم بعد |
 | **D3** | شكل النشر والـ Auth | **(أ) دومين واحد + Reverse Proxy + Session Cookies** / (ب) دومينان منفصلان + JWT | حسب منصة النشر المختارة | ⬜ لم يُحسم بعد |
 | **D4** | إدارة منيو المالك في v1.0 | **(أ) Toggle توفر فقط (أسرع)** / (ب) CRUD وجبات أساسي (إضافة/تعديل/توفر) | **(أ)** للسرعة أو **(ب)** لو الوقت يسمح | ⬜ لم يُحسم بعد |
@@ -75,11 +75,11 @@
   - [x] إنشاء `.gitignore` جذري (يستبعد `database/data/`, `database/postgres.log`, `foodAngular/node_modules/`, `foodAngular/dist/`, `foodAngular/.angular/`, `foodhub/target/`, `.env*`, `**/application-local.yaml`).
   - [x] إنشاء `README.md` جذري واضح وصادق و`.env.example` (وفصل كلمة مرور DB من `application.yaml` إلى ملفات محلية متجاهلة قبل أول Commit).
   - [x] عمل أول Commit نظيف لحالة Sprint 1 الحالية (بدون أي كلمات مرور أو ملفات بيانات).
-- [ ] **قاعدة البيانات والـ Migrations:**
-  - [ ] حسم القرار `D1`: إضافة `docker-compose.yml` لـ PostgreSQL 19 بـ volume مستقل ومنفذ واضح (أو توثيق صريح لإيقاف خدمة الويندوز `postgresql-x64-19`).
-  - [ ] إضافة **Flyway** في `foodhub/pom.xml` وكتابة Migration `V1__init_schema.sql` لجدولي `restaurants`, `menu_items`, `menu_item_ingredients`, `menu_item_out_of_stock_ingredients`.
-  - [ ] تغيير `spring.jpa.hibernate.ddl-auto` إلى `validate`.
-  - [ ] إصلاح الـ Seed ليضم **الـ 8 مطاعم كاملة و64 وجبة و16 مكوّن ناقص**، وفصله ليعمل في وضع التطوير (`dev` profile) فقط ولا يعمل في الإنتاج تلقائيًا.
+- [x] **قاعدة البيانات والـ Migrations:**
+  - [x] حسم القرار `D1`: إضافة `docker-compose.yml` لـ PostgreSQL 19 (بـ volume `/var/lib/postgresql` الرسمي) + توحيد العمل مع PostgreSQL 19 المحلي عبر Flyway.
+  - [x] إضافة **Flyway** (`spring-boot-starter-flyway` + `flyway-database-postgresql`) في `foodhub/pom.xml` وكتابة `V1__init_schema.sql` لكل الجداول والفهارس.
+  - [x] تغيير `spring.jpa.hibernate.ddl-auto` إلى `validate` وتفعيل `open-in-view: false`.
+  - [x] إصلاح `database/seed.sql` وإنشاء `db/dev-seed/R__dev_seed.sql` كامل (8 مطاعم / 64 وجبة / 16 مكوّن ناقص) مفصول لوضع التطوير فقط (لا يعمل تلقائيًا في الإنتاج)، والتحقق منه على قاعدة فاضية (dev وprod) وقاعدة `foodhub` الحية.
 - [ ] **الإعدادات والـ API الأساسي:**
   - [x] نقل `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` إلى Environment Variables في `application.yaml` مع `.env.example` (متبقّي ربط `CORS_ALLOWED_ORIGINS` عند توحيد CORS).
   - [ ] إزالة `@CrossOrigin` المكرر واستبداله بـ `WebMvcConfigurer` / Spring Security CORS المركزي.
@@ -210,4 +210,5 @@
 | 2026-12-20 → 2026-12-21 | Sprint 0 (جزئي) + Sprint 1 | بناء API المطاعم والمنيو، واجهات Angular للمطاعم والمنيو وحالات الإغلاق والمخزون، وإعداد `database/data` و`ux/` |
 | 2026-12-25 | المراجعة الشاملة + مشاورة Astra & Sol | رصد الحالة الحية وتعارض PostgreSQL واختبار Angular المكسور، والاتفاق على خطة v1.0 وتوثيقها في `docs/` |
 | 2026-12-25 | المرحلة 1 — خطوة 1 (Git + Hygiene) | تهيئة Git monorepo في الجذر (وإزالة `foodAngular/.git` الافتراضي)، إضافة `.gitignore` جذري و`.env.example` و`README.md`، فصل كلمة مرور DB من `application.yaml`، وأول Commit نظيف |
-| — | المرحلة 1 (باقي الخطوات) | *التالي: حسم `D1` (Docker Compose + Flyway) وإصلاح `seed.sql` و`app.spec.ts` وCORS/API* |
+| 2026-12-25 | المرحلة 1 — خطوة 2 (Database + Flyway) | إضافة Flyway (`V1__init_schema.sql`) + `ddl-auto: validate` + `R__dev_seed.sql` (dev-only) + إصلاح `database/seed.sql` + `docker-compose.yml`؛ التحقق بنجاح على DB فاضية (dev/prod) وترقية `foodhub` الحية إلى 8 مطاعم / 64 وجبة |
+| — | المرحلة 1 (باقي الخطوات) | *التالي: خطوة 3 — CORS المركزي + Angular API proxy + `GET /api/restaurants/{id}` + `ProblemDetail` + Health حقيقي + إصلاح `app.spec.ts` وصفحة 404* |

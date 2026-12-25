@@ -1,28 +1,57 @@
-# FoodHub database
+# FoodHub Database Guide
 
-The PostgreSQL data directory is `database/data`. PostgreSQL 19 must be installed at `C:\Program Files\PostgreSQL\19` on this machine.
+FoodHub uses **PostgreSQL 19** as its database and **Flyway** (inside `foodhub/`) as the single source of truth for schema migrations (`foodhub/src/main/resources/db/migration/`). Hibernate runs with `ddl-auto: validate` so the application verifies schema compatibility instead of mutating tables at runtime.
 
-From the project root, start or stop the project-local server with:
+---
+
+## Recommended Setup: Docker Compose
+
+On any machine with Docker installed, start PostgreSQL from the repository root:
+
+```powershell
+Copy-Item .env.example .env
+# Set DB_PASSWORD in .env
+docker compose up -d
+```
+
+To stop without deleting data:
+```powershell
+docker compose stop
+```
+
+To reset completely (deletes local dev database volume):
+```powershell
+docker compose down -v
+```
+
+---
+
+## Local PostgreSQL 19 Setup (Without Docker)
+
+You can use **any** PostgreSQL 19 instance listening on `localhost:5432` with an empty or existing `foodhub` database (for example, the standard Windows `postgresql-x64-19` service).
+
+- When Spring Boot starts, **Flyway** applies `V1__init_schema.sql` automatically on a fresh database (or baselines existing Hibernate tables at `V1`).
+- When `FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/dev-seed` is set in `.env` (or `--spring.profiles.active=dev`), Flyway also runs `R__dev_seed.sql` idempotently to populate all **8 restaurants** and **64 menu items** (48 available, 16 unavailable with out-of-stock ingredients).
+- **Production safety:** `FLYWAY_LOCATIONS` defaults to `classpath:db/migration` only, so sample restaurants are never seeded automatically in production.
+
+### Optional Project-Local Cluster Scripts (`database/data`)
+If you prefer running an isolated PostgreSQL 19 cluster inside `database/data` instead of the Windows service, stop the Windows `postgresql-x64-19` service first so port `5432` is free, then run:
 
 ```powershell
 .\database\start.ps1
 .\database\stop.ps1
 ```
 
-The server listens only on localhost at port `5432`. The Spring application connects to the `foodhub` database there. Its existing datasource username and password remain in `foodhub/src/main/resources/application.yaml`.
+### Manual SQL Seeding
+`database/seed.sql` contains the same complete, idempotent 8-restaurant / 64-meal dataset for manual execution via `psql` if needed:
 
-To manage the database in pgAdmin, register a server with these connection settings:
+```powershell
+& 'C:\Program Files\PostgreSQL\19\bin\psql.exe' -h localhost -p 5432 -U postgres -d foodhub -f .\database\seed.sql
+```
 
-- Host: `localhost`
-- Port: `5432`
-- Maintenance database: `postgres`
-- Username: `postgres`
-- Password: the datasource password already configured for the application
-
-Open the `foodhub` database under that server to browse and edit its tables, run queries, and import data. pgAdmin manages database objects; do not edit files under `database/data` directly.
-
-To run an older `.sql` file, select the target database, open **Tools → Query Tool**, open the file, and execute it. Review the SQL first for commands such as `DROP`, `TRUNCATE`, or `CREATE DATABASE`, since they can replace or remove data. Files containing psql commands such as `\connect` should be run with `psql`, not the pgAdmin Query Tool.
-
-For a PostgreSQL custom-format `.backup` or `.dump` file, right-click the target database, choose **Restore**, select the file, and use the custom format. Restore into an empty database when the dump contains objects that already exist.
-
-A raw PostgreSQL `data` directory is different from a SQL or custom-format dump. It must be opened by a compatible PostgreSQL server while that directory is not in use; it cannot be executed as a script or imported into an existing database through pgAdmin.
+### pgAdmin Connection Settings
+- **Host:** `localhost`
+- **Port:** `5432` (or `DB_PORT` from `.env`)
+- **Maintenance database:** `postgres`
+- **Username:** `postgres` (or `DB_USERNAME` from `.env`)
+- **Password:** your `DB_PASSWORD` from `.env`

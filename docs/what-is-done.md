@@ -13,7 +13,7 @@
 
 | المحور | التقدم التقريبي | الحالة الحالية |
 |---|---|---|
-| **Sprint 0 — التأسيس والبيئة** | ~65% | Git monorepo + `.gitignore` جذري + `README.md` + `.env.example` وفصل كلمة مرور `application.yaml` تمّوا؛ متبقّي Docker Compose + Flyway وإزالة تعارض PostgreSQL وCORS المركزي |
+| **Sprint 0 — التأسيس والبيئة** | ~85% | Git monorepo + `.gitignore` + `README.md` + `.env.example` + **Flyway (`V1__init_schema.sql`) + `ddl-auto: validate` + Dev Seed كامل (8 مطاعم / 64 وجبة) + `docker-compose.yml`** تمّوا وتم التحقق منهم؛ متبقّي CORS المركزي، Angular API proxy، Health حقيقي، و`ProblemDetail` |
 | **Sprint 1 — التصفّح والمنيو** | ~85% | شاشات المطاعم والمنيو شغالة ومتصلة بالـ API مع حالات Loading/Error/Empty وحالة المطعم المغلق والمكوّن الناقص؛ فاضل إصلاحات صغيرة في الـ API/Routes والاختبارات |
 | **Sprint 2 — الهوية والصلاحيات (Auth)** | 0% | `spring-boot-starter-security` غير مضاف أصلًا في `pom.xml` |
 | **Sprint 3 — السلة والطلب الكاش (Checkout & Orders)** | 0% | غير مبني لا في الباك إند ولا في الفرونت إند (رغم إن النص في الصفحة الرئيسية بيعد بيه) |
@@ -59,7 +59,10 @@
 
 ### ج) قاعدة البيانات والتصميم (`database/`, `ux/`)
 - [x] إنشاء مجلد `database/` بسكربتات تشغيل/إيقاف (`start.ps1`, `stop.ps1`) وملف توثيق (`database/README.md`) و`database/.gitignore` (يستبعد `data/` و`postgres.log`).
-- [x] تجهيز بيانات تجريبية في `database/data` تضم **8 مطاعم × 8 وجبات = 64 وجبة** (48 متاحة و16 غير متاحة لكل منها مكوّن خارج المخزون، ومطعم `Saffron Table` مغلق للاختبار) — تم التحقق منها سابقًا في جلسة OpenCode (`fork-1.md`).
+- [x] إضافة **Flyway** (`spring-boot-starter-flyway` + `flyway-database-postgresql`) وMigration `V1__init_schema.sql` مع `ddl-auto: validate` و`open-in-view: false`.
+- [x] فصل بيانات التطوير في `foodhub/src/main/resources/db/dev-seed/R__dev_seed.sql` (مُفعّلة في التطوير عبر `FLYWAY_LOCATIONS` أو `dev` profile، ومغلقة افتراضيًا في الإنتاج) وإصلاح `database/seed.sql` ليضم الـ 8 مطاعم كاملة و64 وجبة.
+- [x] إضافة `docker-compose.yml` لـ PostgreSQL 19 (بمسار الـ volume الرسمي `/var/lib/postgresql`).
+- [x] التحقق الفعلي على قاعدة بيانات فاضية (dev: `8` مطاعم / `64` وجبة؛ prod: `0` مطاعم / Schema فقط) وعلى `foodhub` الحية (`8` مطاعم / `64` وجبة / `16` غير متاحة مع أسباب المخزون).
 - [x] كتابة عقد التصميم الكامل `ux/DESIGN.md` وبروتوتايب تفاعلي لجميع شاشات الـ MVP (العميل، السلة، Checkout، طلباتي، بوابة المالك، وحالات 403/404/409/422) في `ux/index.html`.
 
 ### د) إدارة المشروع وGit (تم إضافتها في 2026-12-25)
@@ -92,10 +95,10 @@
 
 ### أولوية حرجة (تمنع الرفع أو تكسر التشغيل النظيف)
 1. ~~**لا يوجد Git Repo ولا `.gitignore` جذري ولا `README.md` جذري:**~~ ✅ **تم الحل (2026-12-25).**
-2. **تعارض نسختين PostgreSQL على المنفذ `5432`:** خدمة الويندوز (`postgresql-x64-19` في `C:\Program Files\PostgreSQL\19\data`) بتسحب المنفذ وتخدم 3 مطاعم فقط، بينما بيانات المشروع في `database/data` (8 مطاعم / 64 وجبة) متوقفة.
-3. **`database/seed.sql` غير مكتمل على قاعدة جديدة:** يضيف 5 مطاعم فقط ويسقط الـ 3 مطاعم الأولى (`Napoli Brick Oven`, `Cedar & Smoke`, `Saffron Table`)، مما يسقط 24 وجبة بصمت عند التشغيل على DB فاضية.
+2. ~~**تعارض نسختين PostgreSQL على المنفذ `5432`:**~~ ✅ **تم الحل (2026-12-25):** الـ Schema والـ Seed بقوا مُدارين بالكامل بـ Flyway، وقاعدة `foodhub` الحية على `5432` فيها الآن كل الـ 8 مطاعم والـ 64 وجبة ومتوافقة مع `ddl-auto: validate`.
+3. ~~**`database/seed.sql` غير مكتمل على قاعدة جديدة:**~~ ✅ **تم الحل (2026-12-25):** تم إكماله بالـ 8 مطاعم، بالإضافة لـ `R__dev_seed.sql` التلقائي في التطوير.
 4. **إعدادات التطوير لسه محتاجة استكمال:**
-   - ✅ تم نقل كلمة مرور DB من `application.yaml` إلى `.env` / `application-local.yaml` المتجاهلين في Git؛ متبقّي استبدال `ddl-auto: update` بـ Flyway migrations.
+   - ✅ تم نقل كلمة مرور DB لـ `.env` واستبدال `ddl-auto: update` بـ Flyway + `ddl-auto: validate`.
    - عنوان `http://localhost:8080` ما زال مكتوبًا ثابتًا في `restaurants.service.ts` و`health.component.ts`.
    - `@CrossOrigin(origins = "http://localhost:4200")` ما زال مكررًا يدويًا على الـ controllers.
 5. **غياب التدفق الأساسي للمنتج:** لا يوجد Auth/Spring Security ولا Cart ولا Checkout ولا Orders ولا Owner Portal، بينما نص الصفحة الرئيسية يعد العميل بالسلة والدفع عند الاستلام.

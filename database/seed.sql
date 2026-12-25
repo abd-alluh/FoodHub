@@ -5,6 +5,9 @@ BEGIN;
 INSERT INTO restaurants (name, cuisine, open, delivery_fee)
 SELECT seed.name, seed.cuisine, seed.open, seed.delivery_fee
 FROM (VALUES
+    ('Napoli Brick Oven', 'Pizza', true, 25.00),
+    ('Cedar & Smoke', 'Grilled', true, 20.00),
+    ('Saffron Table', 'Egyptian', false, 18.00),
     ('Burger District', 'Burgers', true, 22.00),
     ('Wok & Roll', 'Asian', true, 24.00),
     ('El Hara Kitchen', 'Egyptian', true, 16.00),
