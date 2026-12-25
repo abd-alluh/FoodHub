@@ -1,0 +1,65 @@
+# =========================
+# FoodHub Monorepo .gitignore
+# =========================
+
+# Environment variables & local secrets (never commit real secrets)
+.env
+.env.*
+!.env.example
+**/application-local.yaml
+**/application-local.yml
+**/application-local.properties
+
+# Local PostgreSQL raw cluster data & logs
+database/data/
+database/postgres.log
+*.log
+
+# Frontend (Angular)
+foodAngular/node_modules/
+foodAngular/dist/
+foodAngular/.angular/
+foodAngular/out-tsc/
+foodAngular/coverage/
+foodAngular/tmp/
+foodAngular/connect.lock
+foodAngular/__screenshots__/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Backend (Spring Boot / Maven)
+foodhub/target/
+foodhub/build/
+foodhub/.mvn/wrapper/maven-wrapper.jar
+
+# IDEs & Editors (keep portable workspace launch/tasks/extensions configs)
+.idea/
+*.iml
+*.iws
+*.ipr
+.classpath
+.project
+.settings/
+.factorypath
+.springBeans
+.sts4-cache
+.apt_generated
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/tasks.json
+.history/
+
+# OS & temporary files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+
+# Local agent / scratch directories
+.neon/

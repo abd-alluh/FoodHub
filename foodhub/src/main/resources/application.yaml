@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: foodhub
+  config:
+    import:
+      - optional:classpath:application-local.yaml
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/foodhub}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:}
+
+  jpa:
+    hibernate:
+      ddl-auto: update

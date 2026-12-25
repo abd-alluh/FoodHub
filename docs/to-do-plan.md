@@ -1,0 +1,213 @@
+# FoodHub — To-Do Plan (خطة الوصول إلى v1.0 حقيقي جاهز للرفع)
+
+> **آخر تحديث:** 2026-12-25  
+> **المرجع الحالي:** راجع [what-is-done.md](./what-is-done.md) لمعرفة كل ما أُنجز والعيوب المرصودة.  
+> **مصادر الخطة:** تحليل الكود الفعلي + `fork-1.md` + مشاورات **Astra** (`apifuli/gpt-6.3-astra#high`) و**Sol** (`hollow/gpt-6.2-sol#high`) عبر OpenCode.
+
+---
+
+## 1. الهدف العام (The North Star): «مش كامل ومش ديمو»
+
+الهدف هو رفع **FoodHub v1.0** كـ **Real Shippable MVP** — يعني:
+- **مش ديمو:** مش واجهة قراءة فقط، مش بيانات ثابتة على جهاز المطور، مش اختبارات مكسورة، ومش أمان شكلي في الفرونت فقط.
+- **مش مشروع عملاق لا ينتهي:** نطاق مضبوط وواضح (2–4 أسابيع عمل جزئي) يقفّل دورة منتج حقيقية ويؤجل كل ميزات Phase 2 بصراحة في الـ README.
+
+### مقياس النجاح عند الرفع (Definition of Shipped v1.0)
+مستخدم جديد يفتح الرابط العام → يتصفّح المطاعم والمنيو → يضيف وجبات متاحة من مطعم مفتوح للسلة → يسجّل/يدخل → يطلب كاش عند الاستلام (`COD`) → السيرفر يتحقق ويحسب السعر ويحفظ الطلب → صاحب المطعم يدخل لبوابته ويرى الطلب ويقبله ويحدّث حالته (`PLACED → ACCEPTED → PREPARING → READY` أو `REJECTED`) ويقدر يوقف/يشغّل توفر وجبة → العميل يعمل refresh ويرى الحالة المحدّثة — فوق كود موجود على GitHub قابل للتشغيل من الصفر بأمر واحد.
+
+---
+
+## 2. حدود النطاق (In-Scope vs. Out-of-Scope)
+
+### ✅ داخل v1.0 (الحد الأدنى لمشروع حقيقي)
+1. **إعادة تشغيل نظيفة وقابلة للتكرار:** Git + `.gitignore` + Docker Compose لـ PostgreSQL + Flyway migrations + Seed كامل للتطوير فقط + Environment Variables.
+2. **هوية وصلاحيات بسيطة وحقيقية:** دوران فقط (`CUSTOMER`, `OWNER`)، تشفير BCrypt، حماية مسارات الـ API وملكية المطعم/الطلبات على السيرفر (`401`/`403`).
+3. **دورة العميل كاملة:** سلة لمطعم واحد (`1..20`) + عنوان التوصيل + Checkout كاش (`COD`) بحساب أسعار وتحقق كامل في الباك إند + حفظ Snapshot في `order_items` + صفحة **My Orders** وتفاصيل الطلب.
+4. **بوابة مالك رفيعة (Thin Owner Portal):** دخول المالك → عرض طلبات مطعمه فقط → قبول/رفض/تحضير/جاهز وفق State Machine محكومة → التحكم في توفر الوجبات (`available` + سبب اختياري) وتعديل/إضافة وجبة أساسية (حسب القرار أدناه).
+5. **جودة ونشر فعلي:** عقد أخطاء موحد (`ProblemDetail`)، Health/Readiness صادق، اختبارات للـ API والواجهة خضراء، CI بسيط، وDeploy حيّ + README صادق.
+
+### ⏭️ مؤجّل عمدًا لما بعد v1.0 (لا يدخل الآن)
+- الدفع الإلكتروني (Stripe/Paymob)، الاسترجاع (Refunds)، الفواتير الضريبية.
+- حسابات المندوبين، الخرائط والـ GPS، وتتبع التوصيل الحي (`OUT_FOR_DELIVERY` / `DELIVERED` مرحلة لاحقة).
+- WebSockets / Real-time push / إشعارات SMS أو Email.
+- نظام مخزون كميات ERP وخصم مكونات تلقائي (نكتفي في v1.0 بتوفر صريح `available` وسبب عرض اختياري).
+- سلة متعددة المطاعم، الكوبونات، نقاط الولاء، التقييمات، الشات، لوحات التحليلات، Self-service onboarding للمطاعم.
+- Microservices، Event Bus، Kubernetes، OAuth/MFA/Social login.
+
+---
+
+## 3. خلاصة التوافق والتمايز بين Astra و Sol (OpenCode)
+
+- **الإجماع الكامل:**
+  - اختيار **Customer End-to-End + Thin Owner Portal** (وليس Customer فقط)، لأن طلب COD لا يراه صاحب المطعم يظل ناقص الدورة.
+  - التخلص من تعارض `database/data` والخدمة القديمة بـ **Docker Compose + Flyway + `ddl-auto: validate`**.
+  - التحقق من الأسعار والتوفر والملكية داخل الباك إند في `@Transactional` واحدة.
+  - عدم تحويل `outOfStockIngredients` لنظام مخزون كميات في v1.0.
+- **نقطتا التمايز (حسمهم متروك لقرارنا قبل التنفيذ):**
+  1. **الـ Auth (Session Cookies vs JWT):**
+     - **Astra** يفضل `Spring Security Sessions + HttpOnly/Secure Cookies + CSRF` إذا كان الفرونت والباك على **نفس الدومين** عبر Reverse Proxy (`/api`) لتجنب تعقيد Refresh Tokens.
+     - إذا كان النشر على **دومينين منفصلين** (مثل Vercel + Render)، يكون `JWT Bearer` أكثر عملية.
+  2. **مساحة إدارة المنيو للمالك في v1.0:**
+     - **Astra** يقترح إضافة CRUD أساسي للوجبات (إضافة/تعديل/توفر).
+     - **Sol** يقترح إمكانية الاكتفاء في v1.0 بـ **Toggle لتوفر الوجبات + إدارة الطلبات** وتأجيل فورمات الإضافة/التعديل الكاملة إلى `v1.1` لو الوقت ضيق (2–4 أسابيع).
+
+---
+
+## 4. قرارات مطلوبة قبل بدء التنفيذ (Decide Before Coding)
+
+| # | القرار | الخيارات | التوصية | القرار النهائي |
+|---|---|---|---|---|
+| **D1** | تشغيل PostgreSQL محليًا | **(أ) Docker Compose + Flyway** / (ب) Postgres محلي + Flyway | **(أ)** لو Docker شغال على جهازك | ⬜ لم يُحسم بعد |
+| **D2** | نطاق v1.0 | **(أ) Customer E2E + Thin Owner Portal** / (ب) Customer فقط (v0.9) | **(أ)** | ⬜ لم يُحسم بعد |
+| **D3** | شكل النشر والـ Auth | **(أ) دومين واحد + Reverse Proxy + Session Cookies** / (ب) دومينان منفصلان + JWT | حسب منصة النشر المختارة | ⬜ لم يُحسم بعد |
+| **D4** | إدارة منيو المالك في v1.0 | **(أ) Toggle توفر فقط (أسرع)** / (ب) CRUD وجبات أساسي (إضافة/تعديل/توفر) | **(أ)** للسرعة أو **(ب)** لو الوقت يسمح | ⬜ لم يُحسم بعد |
+| **D5** | لغة الواجهة | **(أ) توحيدها English** / (ب) توحيدها Arabic RTL / (ج) ثنائية اللغة | **(أ)** أو **(ب)** في v1.0 لتجنب الخلط | ⬜ لم يُحسم بعد |
+
+---
+
+## 5. خطة التنفيذ التفصيلية (Master To-Do Checklist)
+
+### المرحلة 1 — تثبيت الأساس والبيئة النظيفة (Foundation & Cleanup)
+> **الهدف:** أي شخص يعمل clone للمشروع يشغّله ببيانات كاملة واختبارات خضراء بدون تعديل يدوي أو تعارض منافذ.
+
+- [x] **Git & Repo Hygiene:**
+  - [x] تشغيل `git init` في جذر `FoodHub` (مع إزالة `foodAngular/.git` الافتراضي المولّد من `ng new` ليعمل المشروع كـ Monorepo واحد).
+  - [x] إنشاء `.gitignore` جذري (يستبعد `database/data/`, `database/postgres.log`, `foodAngular/node_modules/`, `foodAngular/dist/`, `foodAngular/.angular/`, `foodhub/target/`, `.env*`, `**/application-local.yaml`).
+  - [x] إنشاء `README.md` جذري واضح وصادق و`.env.example` (وفصل كلمة مرور DB من `application.yaml` إلى ملفات محلية متجاهلة قبل أول Commit).
+  - [x] عمل أول Commit نظيف لحالة Sprint 1 الحالية (بدون أي كلمات مرور أو ملفات بيانات).
+- [ ] **قاعدة البيانات والـ Migrations:**
+  - [ ] حسم القرار `D1`: إضافة `docker-compose.yml` لـ PostgreSQL 19 بـ volume مستقل ومنفذ واضح (أو توثيق صريح لإيقاف خدمة الويندوز `postgresql-x64-19`).
+  - [ ] إضافة **Flyway** في `foodhub/pom.xml` وكتابة Migration `V1__init_schema.sql` لجدولي `restaurants`, `menu_items`, `menu_item_ingredients`, `menu_item_out_of_stock_ingredients`.
+  - [ ] تغيير `spring.jpa.hibernate.ddl-auto` إلى `validate`.
+  - [ ] إصلاح الـ Seed ليضم **الـ 8 مطاعم كاملة و64 وجبة و16 مكوّن ناقص**، وفصله ليعمل في وضع التطوير (`dev` profile) فقط ولا يعمل في الإنتاج تلقائيًا.
+- [ ] **الإعدادات والـ API الأساسي:**
+  - [x] نقل `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` إلى Environment Variables في `application.yaml` مع `.env.example` (متبقّي ربط `CORS_ALLOWED_ORIGINS` عند توحيد CORS).
+  - [ ] إزالة `@CrossOrigin` المكرر واستبداله بـ `WebMvcConfigurer` / Spring Security CORS المركزي.
+  - [ ] إزالة `http://localhost:8080` الثابت من Angular (`restaurants.service.ts`, `health.component.ts`) واستخدام `apiBaseUrl` + Angular Dev Proxy (`/api`).
+  - [ ] إضافة `GET /api/restaurants/{id}` وإرجاع `404` عند طلب مطعم أو منيو لمطعم غير موجود، وإرجاع DTO بدل Entity `Restaurant`.
+  - [ ] إضافة `@RestControllerAdvice` موحد يرجّع `ProblemDetail` (`400`, `401`, `403`, `404`, `409`, `422`).
+  - [ ] جعل الـ Health Check صادقًا (فحص اتصال DB عبر Spring Boot Actuator `/actuator/health` أو فحص فعلي للـ DataSource بدون تسريب تفاصيل حساسة).
+- [ ] **إصلاحات الواجهة والاختبارات الأولية:**
+  - [ ] إصلاح اختبار `foodAngular/src/app/app.spec.ts` ليختبر سلوك التطبيق الفعلي.
+  - [ ] تعديل `RestaurantMenuComponent` لاستخدام `GET /api/restaurants/{id}` و`paramMap` التفاعلي بدل `snapshot`.
+  - [ ] إضافة صفحة ومسار `**` (404) في `app.routes.ts`.
+  - [ ] توحيد لغة الواجهة (حسب قرار `D5`)، وإصلاح `focus-visible` لحقل البحث، واشتقاق `cuisines` ديناميكيًا أو توحيدها.
+  - [ ] تحديث النص الترحيبي مؤقتًا أو إكمال المرحلة 3 قبل أي نشر عام.
+
+**Definition of Done (المرحلة 1):** تشغيل نظيف على DB فاضية يُنشئ الـ Schema عبر Flyway ويزرع 8 مطاعم / 64 وجبة؛ `npm run build` و`npm test -- --watch=false` و`mvnw test` كلها خضراء؛ لا توجد أسرار في الريبو.
+
+---
+
+### المرحلة 2 — الهوية والصلاحيات (Authentication & Ownership)
+> **الهدف:** فصل حقيقي بين العميل وصاحب المطعم على السيرفر (BR-09).
+
+- [ ] إضافة `spring-boot-starter-security` في `foodhub/pom.xml`.
+- [ ] Flyway Migration `V2__users_and_ownership.sql`:
+  - [ ] جدول `users` (`id`, `full_name`, `email` UNIQUE, `password_hash`, `role` `CUSTOMER`/`OWNER`, `created_at`).
+  - [ ] ربط كل مطعم بمالكه (`owner_id` FK على `restaurants`).
+- [ ] تطبيق Register/Login/Logout/Me Endpoints (`POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`) حسب آلية القرار `D3` (Session Cookies + CSRF أو JWT) مع `BCryptPasswordEncoder`.
+- [ ] تطبيق سياسة الصلاحيات في Spring Security:
+  - [ ] المسارات العامة: `GET /api/restaurants/**`, `GET /api/health`, `/api/auth/**`.
+  - [ ] مسارات العميل (`/api/orders/**`, `/api/addresses/**`): تتطلب تسجيل دخول + تحقق ملكية `userId`.
+  - [ ] مسارات المالك (`/api/owner/**`): تتطلب دور `OWNER` + تحقق ملكية `restaurant.ownerId == currentUser.id` على السيرفر في كل عملية.
+- [ ] في Angular (`core/auth/`): شاشات Login / Register + Auth State Signal + HTTP Interceptor + Route Guards (`authGuard`, `ownerGuard`) + زر Sign Out في الـ TopNavBar.
+- [ ] اختبارات Integration في Spring: مجهول يأخذ `401`، عميل على مسار مالك يأخذ `403`، إيميل مكرر يأخذ `409`.
+
+**Definition of Done (المرحلة 2):** كل مسار محمي يرفض المجهول بـ `401` والصلاحية الخطأ بـ `403` مع اختبارات آلية خضراء، ولا توجد كلمات مرور إنتاج ثابتة في الكود.
+
+---
+
+### المرحلة 3 — السلة والطلب الكاش (Customer Cart, Checkout & My Orders)
+> **الهدف:** إقفال تجربة العميل من تصفح المنيو لحد تأكيد الطلب ومتابعته (BR-01 .. BR-08).
+
+- [ ] Flyway Migration `V3__addresses_and_orders.sql`:
+  - [ ] جدول `addresses` (`id`, `user_id`, `label`, `street`, `city`, `phone`, `notes`).
+  - [ ] جدول `orders` (`id`, `customer_id`, `restaurant_id`, `status`, `payment_method` = `CASH`, `delivery_address_snapshot`, `phone_snapshot`, `subtotal`, `delivery_fee`, `total`, `created_at`, `updated_at`).
+  - [ ] جدول `order_items` (`id`, `order_id`, `menu_item_id`, `meal_name_snapshot`, `unit_price_snapshot`, `quantity`, `line_total`).
+- [ ] Endpoints العناوين والطلبات في Spring:
+  - [ ] `GET/POST /api/addresses` (خاصة بالعميل المسجّل).
+  - [ ] `POST /api/orders` داخل `@Transactional`:
+    - [ ] التحقق أن كل العناصر من نفس المطعم (`BR-01`) والكميات `1..20` (`BR-02`).
+    - [ ] التحقق أن المطعم مفتوح (`open = true`) وكل الوجبات متاحة (`available = true`) (`BR-05`)، وإلا رفض بـ `409`/`422`.
+    - [ ] قراءة الأسعار الحالية ورسوم التوصيل من DB وحساب `subtotal` و`total` بـ `BigDecimal` (`BR-03/04/07`).
+    - [ ] حفظ `Order` و`OrderItem` مع Snapshots (`BR-06/08`) وإرجاع `201 Created`.
+  - [ ] `GET /api/orders` (أحدث أولًا، للعميل فقط) و`GET /api/orders/{id}` (مع تحقق ملكية العميل `BR-09`).
+- [ ] شاشات Angular (وفق `ux/DESIGN.md` و`ux/index.html`):
+  - [ ] `CartService` بـ Signals (سلة لمطعم واحد + Modal تأكيد مسح السلة عند التبديل لمطعم آخر + حفظ مؤقت في `localStorage` محمي ضد SSR).
+  - [ ] زر `Add to Cart` و`QuantityStepper` (`1..20`) داخل شاشة المنيو (معطّل للوجبة غير المتاحة أو المطعم المغلق) + ملخص السلة الجانبي/الشريط السفلي للموبايل.
+  - [ ] شاشة `Cart` وشاشة `Checkout` (اختيار/إضافة عنوان + الهاتف + مراجعة الإجمالي + Cash on Delivery + عرض أخطاء `409`/`422` بوضوح).
+  - [ ] شاشة `My Orders` وتفاصيل الطلب مع `OrderProgressStepper` (`PLACED → ACCEPTED → PREPARING → READY` أو `REJECTED`).
+- [ ] اختبارات Integration للـ OrderService: سعر مزوّر، كمية 0/21، مطعم مغلق، وجبة غير متاحة، سلة من مطعمين، وتعدّي عميل على طلب عميل آخر.
+
+**Definition of Done (المرحلة 3):** العميل ينشئ طلب COD حقيقي ينحفظ بـ Snapshot في PostgreSQL، وكل حالات التحقق السيئة مرفوضة ومختبرة.
+
+---
+
+### المرحلة 4 — بوابة صاحب المطعم الرفيعة (Thin Owner Portal)
+> **الهدف:** إغلاق الدورة التشغيلية بحيث الطلب يُستقبل ويُعالج فعليًا (BR-09, BR-10).
+
+- [ ] Backend `/api/owner/**` (بالتحقق من ملكية المطعم في كل طلب):
+  - [ ] `GET /api/owner/orders` (الطلبات الواردة لمطعم المالك فقط، قابلة للفلترة حسب الحالة).
+  - [ ] `PATCH /api/owner/orders/{orderId}/status` مع State Machine صارمة (`BR-10`):
+    - المسموح فقط: `PLACED → ACCEPTED`, `PLACED → REJECTED`, `ACCEPTED → PREPARING`, `PREPARING → READY`.
+    - أي انتقال غير صالح (مثل `REJECTED → PREPARING` أو `PLACED → READY`) يُرفض بـ `409 Conflict`.
+  - [ ] `GET /api/owner/menu` و`PATCH /api/owner/menu/{itemId}/availability` (لتغيير `available` و`outOfStockIngredients` اختياريًا).
+  - [ ] *(اختياري حسب قرار `D4`):* `POST /api/owner/menu` و`PUT /api/owner/menu/{itemId}` لإضافة وتعديل وجبة (السعر موجب > 0).
+- [ ] Frontend `features/owner/` (بـ `OwnerSidebar` الداكن `#1C1917` من `ux/DESIGN.md`):
+  - [ ] شاشة **Incoming Orders** تعرض الطلبات وتفاصيلها وأزرار الانتقال المتاحة فقط لكل حالة (Accept / Reject / Start Preparing / Mark Ready) مع معالجة `409`.
+  - [ ] شاشة **Menu Availability** (تبديل توفر الوجبة + فورم الإضافة/التعديل لو اخترنا `D4 = ب`).
+- [ ] اختبارات Integration: مالك A يعدّل طلباته ووجباته بنجاح؛ مالك B يأخذ `403` على مطعم A؛ انتقال حالة غير صالح يأخذ `409`.
+
+**Definition of Done (المرحلة 4):** دورة كاملة تعمل: العميل يطلب → المالك يقبل ويحضّر ويجهّز → العميل يعمل refresh ويرى `READY`، وتعديل توفر وجبة يمنع طلبها فورًا.
+
+---
+
+### المرحلة 5 — الجودة، SSR، الاختبارات وCI (Quality Gates)
+> **الهدف:** التأكد إن المشروع صلب عند البناء والتشغيل النظيف وعلى الموبايل والديسكتوب.
+
+- [ ] مراجعة `foodAngular/src/app/app.routes.server.ts`: جعل الصفحات الديناميكية (`restaurants`, `restaurants/:id/menu`, `cart`, `checkout`, `orders`, `owner/**`) تستخدم `RenderMode.Client` أو SSR بدون الاعتماد على DB وقت `ng build`.
+- [ ] إعداد قاعدة اختبار معزولة في Spring (`Testcontainers` لـ PostgreSQL أو profile اختبار مخصص) حتى لا تمس الاختبارات قاعدة التطوير أبدًا.
+- [ ] كتابة اختبارات Angular أساسية للـ `CartService` و`RestaurantsComponent` و`Checkout`.
+- [ ] فحص Responsive + Keyboard Focus + Empty/Loading/Error states على `375px` و`1280px`.
+- [ ] إضافة GitHub Actions workflow (`.github/workflows/ci.yml`) يشغّل:
+  - `foodhub`: `./mvnw test`
+  - `foodAngular`: `npm ci && npm test -- --watch=false && npm run build`
+
+**Definition of Done (المرحلة 5):** الـ CI أخضر بالكامل على Clean Checkout، ولا توجد أخطاء Console في المتصفح على موبايل وديسكتوب.
+
+---
+
+### المرحلة 6 — الرفع والنشر الحقيقي (GitHub + Live Deploy)
+> **الهدف:** مشروع منشور على GitHub وعلى رابط عام شغال يقدر أي شخص يجرّبه.
+
+- [ ] إنشاء `Dockerfile` للـ Backend (Multi-stage build) وللـ Frontend (أو Nginx/Reverse Proxy)، واختبار التشغيل الكامل محليًا عبر Docker Compose.
+- [ ] كتابة `README.md` نهائي صادق ومنظم يحتوي على:
+  - وصف واضح للمشروع («تطبيق طلب طعام COD — v1.0» وليس ادعاء «منصة توصيل كاملة»).
+  - رابط التشغيل الحيّ + حسابات تجربة آمنة (لو مفعّلة في بيئة ديمو منفصلة) بدون نشر أسرار حقيقية.
+  - ما يعمل الآن في v1.0 + خريطة الطريق الواضحة لـ v1.1 / v2.0.
+  - لقطات شاشة حقيقية + شرح سريع للـ Architecture وقواعد الأعمال (`BR-01..BR-11`) + خطوات التشغيل المحلي.
+- [ ] رفع المشروع على GitHub بعد مراجعة نهائية لعدم وجود أي كلمة مرور أو بيانات حساسة في الـ Git history.
+- [ ] Deploy على بيئة الإنتاج (PostgreSQL managed + Spring Boot + Angular مع HTTPS/TLS، مع تعطيل dev seed في الإنتاج وتشغيل Flyway).
+- [ ] Smoke Test كامل على رابط الإنتاج: Browse → Cart → Register/Login → COD Order → Owner Accept/Prepare/Ready → Customer sees `READY` → فحص الـ Health endpoint والـ logs.
+
+**Definition of Done (المرحلة 6):** رابط حيّ شغال + GitHub repo نظيف + توثيق صادق + تجربة End-to-End متحققة على الإنتاج.
+
+---
+
+## 6. أهم 4 أفخاخ لازم نتجنبها (Guardrails)
+
+1. **لا ترفع النسخة الحالية (Browse-only) وتسوّقها كمشروع طلب طعام** — إما نكمّل دورة الطلب والمالك أو نعدّل النص بوضوح لو هترفع Preview مبكر.
+2. **لا تعتمد على `ddl-auto: update` أو على `database/data` المحلي كطريقة نشر** — Flyway + Docker Compose هم الضمان إن الـ Schema والبيانات تتكرر بنفس الشكل على أي جهاز أو سيرفر.
+3. **لا تثق أبدًا في الأسعار أو الصلاحيات أو التوفر القادم من المتصفح** — كلهم يتحسبوا ويتحققوا في الباك إند داخل Transaction واحدة.
+4. **لا تقع في فخ التوسع المبكر (Over-engineering):** لا Microservices، لا مخزون كميات ERP، لا دفع إلكتروني، لا WebSockets قبل ما v1.0 يترفع ويشتغل بثبات.
+
+---
+
+## 7. سجل الجلسات والتحديثات (Progress Log)
+
+| التاريخ | الجلسة / المرحلة | الملخص |
+|---|---|---|
+| 2026-12-20 → 2026-12-21 | Sprint 0 (جزئي) + Sprint 1 | بناء API المطاعم والمنيو، واجهات Angular للمطاعم والمنيو وحالات الإغلاق والمخزون، وإعداد `database/data` و`ux/` |
+| 2026-12-25 | المراجعة الشاملة + مشاورة Astra & Sol | رصد الحالة الحية وتعارض PostgreSQL واختبار Angular المكسور، والاتفاق على خطة v1.0 وتوثيقها في `docs/` |
+| 2026-12-25 | المرحلة 1 — خطوة 1 (Git + Hygiene) | تهيئة Git monorepo في الجذر (وإزالة `foodAngular/.git` الافتراضي)، إضافة `.gitignore` جذري و`.env.example` و`README.md`، فصل كلمة مرور DB من `application.yaml`، وأول Commit نظيف |
+| — | المرحلة 1 (باقي الخطوات) | *التالي: حسم `D1` (Docker Compose + Flyway) وإصلاح `seed.sql` و`app.spec.ts` وCORS/API* |
