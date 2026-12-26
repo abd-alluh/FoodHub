@@ -15,7 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -27,7 +27,7 @@ import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "app.jwt.secret=test-only-jwt-signing-secret-must-be-at-least-32-bytes")
+@ActiveProfiles("test")
 class AuthAndOwnershipTests {
 
 	@Autowired
@@ -75,7 +75,7 @@ class AuthAndOwnershipTests {
 				.andReturn();
 
 			JsonNode body = objectMapper.readTree(registerResult.getResponse().getContentAsString());
-			String token = body.get("token").asText();
+			String token = body.get("token").asString();
 
 			UserAccount stored = userRepository.findByEmailIgnoreCase(email).orElseThrow();
 			assertThat(stored.getPasswordHash()).isNotEqualTo("StrongPassword123!");
@@ -222,6 +222,6 @@ class AuthAndOwnershipTests {
 					""".formatted(email, password)))
 			.andExpect(status().isOk())
 			.andReturn();
-		return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
+		return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asString();
 	}
 }

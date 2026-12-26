@@ -14,8 +14,7 @@ public record CreateOrderRequest(
     Long addressId,
 
     @NotEmpty(message = "Order must contain at least one item.")
-    @Valid
-    List<OrderItemRequest> items,
+    List<@Valid OrderItemRequest> items,
 
     @NotNull(message = "Payment method is required.")
     PaymentMethod paymentMethod

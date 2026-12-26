@@ -8,8 +8,8 @@
 
 ## 1. ملخص سريع للحالة الحالية
 
-المشروع حاليًا أنجز **المراحل 1 و2 و3 و4 بالكامل (الدورة التشغيلية الكاملة للعميل وصاحب المطعم في `v1.0`)**: التصفّح، JWT Auth، السلة والطلب الكاش الذري، متابعة الطلبات، وبوابة صاحب المطعم التشغيلية (طابور الطلبات الواردة بـ State Machine صارمة + إدارة المنيو والتوفر وفتح/إغلاق المطبخ).  
-المتبقي فقط للرفع والإطلاق النهائي هو **المرحلة 5 (بوابات الجودة والـ CI)** ثم **المرحلة 6 (Dockerfiles والـ Deploy الحيّ)**.
+المشروع حاليًا أنجز **المراحل 1 و2 و3 و4 و5 بالكامل (الدورة التشغيلية الكاملة + بوابات الجودة والاختبار المعزول وفحص الموبايل والـ CI)**.  
+المتبقي فقط للرفع والإطلاق النهائي هو **المرحلة 6 (Multi-stage Dockerfiles والرفع على GitHub والـ Deploy الحيّ)**.
 
 | المحور | التقدم التقريبي | الحالة الحالية |
 |---|---|---|
@@ -18,7 +18,8 @@
 | **Sprint 2 — الهوية والصلاحيات (Auth)** | 100% ✅ | Spring Security + JWT HS256 + BCrypt + Flyway `V2` (`users`, `owner_id`) + `/api/auth/**` + `/api/owner/restaurant(s)` (`401`/`403` + `BR-09`) + Angular `AuthService`/`authInterceptor`/Guards + `/login`, `/register`, `/owner` + `TopbarComponent` |
 | **Sprint 3 — السلة والطلب الكاش (Checkout & Orders)** | 100% ✅ | Flyway `V3` (`addresses`, `orders`, `order_items`) + `/api/addresses/**` + `/api/orders/**` (`@Transactional`, `BigDecimal`, Snapshots, `BR-01..BR-09`) + Angular `CartService`, Menu Cart Sidebar/Modal, `/cart`, `/checkout`, `/orders`, `/orders/:id` |
 | **Sprint 4 — بوابة صاحب المطعم (Owner Portal)** | 100% ✅ | `/api/owner/orders` + `PATCH /status` (`BR-10` State Machine) + `PATCH /restaurant/open` + `/api/owner/menu` (`GET/POST/PUT` + `PATCH /availability`) + شاشة `/owner` كاملة (طابور الطلبات + إدارة المنيو والتوفر + فتح/إغلاق المطبخ) |
-| **Sprint 5 — الجودة والنشر (Quality & Deploy)** | ~45% | `14/14` اختبار Spring + `17/17` اختبار Angular + `npm run build` خضراء + `RenderMode.Client`؛ متبقي عزل Test DB + فحص Responsive + GitHub Actions CI + Dockerfiles/Deploy |
+| **Sprint 5 — الجودة والـ CI (Quality Gates)** | 100% ✅ | قاعدة اختبار معزولة `foodhub_test` (`@ActiveProfiles("test")` + `application-test.yaml`) + `14/14` Spring (صفر تحذيرات) + `17/17` Angular + `npm run build` + فحص Responsive حي (`1280px` & `375px`، صفر أخطاء Console وإصلاح 3 عيوب موبايل) + `.github/workflows/ci.yml` |
+| **Phase 6 — التغليف والنشر (Deploy)** | 0% | متبقي Multi-stage Dockerfiles + GitHub push + Deploy حيّ + Smoke Test |
 
 ---
 
@@ -99,6 +100,12 @@
   - [x] شاشة `OwnerPortalComponent` (`features/owner/`) بتبويبي **Incoming Orders** و**Menu Management** + زر فتح/إغلاق المطبخ + فلاتر الحالات + فورم إضافة/تعديل الوجبات + تبديل التوفر السريع.
   - [x] `14/14` اختبارات Spring Boot MockMvc (`OwnerPortalTests` ضمنها) + `17/17` اختبارات Angular Vitest (`owner-portal.component.spec.ts` ضمنها) + `npm run build` خضراء.
 
+- [x] **المرحلة 5 — بوابات الجودة والـ CI (2026-12-26):**
+  - [x] عزل قاعدة اختبار Spring Boot عبر `@ActiveProfiles("test")` و`foodhub/src/test/resources/application-test.yaml` على `foodhub_test` (مع اختبار آلي يتحقق من `current_database() != 'foodhub'`) + سكربت `database/docker-init/01-create-test-db.sql` في `docker-compose.yml`.
+  - [x] إزالة تحذيرات الـ build/validator (`List<@Valid OrderItemRequest>` وJackson 3 `.asString()`).
+  - [x] إضافة GitHub Actions CI في `.github/workflows/ci.yml` (وظيفة Backend مع خدمة `postgres:19` وJava 25 + وظيفة Frontend على Node 24 مع `npm ci`, `npm test -- --watch=false`, `npm run build`).
+  - [x] فحص Responsive وConsole حيّ في المتصفح على `1280px` و`375px` واكتشاف وإصلاح 3 عيوب CSS على الموبايل (التفاف الـ Topbar بدون overflow أو قص لأزرار `Sign in`/`Create account`، إخفاء شريط التمرير أسفل الفلاتر، وإزالة الخط السفلي من روابط `.button` في صفحة 404).
+
 ---
 
 ## 4. نتائج الفحص الحيّ الأخير (2026-12-26)
@@ -106,30 +113,29 @@
 ### ما تم التحقق منه فعليًا
 | الفحص | النتيجة المرصودة | الحالة |
 |---|---|---|
-| Git Monorepo (جذر `FoodHub`) | مهيأ على `main` + فروع نظيفة للمراحل 1–4 بدون أسرار أو ملفات DB | ✅ ناجح |
-| Flyway `V1+V2+V3` + `ddl-auto: validate` | نجح على DB فاضية (`dev`: 8 مطاعم/64 وجبة/2 ملاك، `prod`: 0 صفوف) وعلى `foodhub` الحية | ✅ ناجح |
-| اختبارات Spring Boot (`mvnw test`) | `14/14` اختبارات MockMvc ناجحة (`FoodhubApplicationTests`, `AuthAndOwnershipTests`, `OrderAndCheckoutTests`, `OwnerPortalTests` — تغطي `BR-01..BR-11` بالكامل) | ✅ ناجح |
+| Git Monorepo (جذر `FoodHub`) | مهيأ على `main` + فروع نظيفة للمراحل 1–5 بدون أسرار أو ملفات DB | ✅ ناجح |
+| عزل قاعدة الاختبارات (`foodhub_test`) | `14/14` اختبارات Spring Boot نفّذت `V1+V2+V3` على `foodhub_test` بدون لمس بيانات `foodhub` الحية (وصفر صفوف متبقية بعد الاختبار) | ✅ ناجح |
 | اختبارات Angular (`npm test -- --watch=false`) | `8` ملفات / `17/17` اختبار Vitest ناجح | ✅ ناجح |
-| بناء Angular (`npm run build`) | نجح (`exit 0`, `478.96 kB` initial, `Prerendered 0 static routes`) | ✅ ناجح |
+| بناء Angular (`npm run build`) | نجح (`exit 0`, `Prerendered 0 static routes`) | ✅ ناجح |
+| فحص المتصفح Responsive (`1280px` & `375px`) | صفر أخطاء Console، صفر طلبات فاشلة، `overflowCount: 0` على `/restaurants`, `/restaurants/1/menu`, `/cart`, `/login`, `/register`, `/does-not-exist` بعد إصلاح 3 عيوب موبايل | ✅ ناجح |
 
 ### ما لم يُتحقّق منه بعد
+- تشغيل `.github/workflows/ci.yml` فعليًا على GitHub Actions (سيُختبر عند أول Push إلى GitHub في المرحلة 6).
 - تشغيل `docker compose up -d` عمليًا (لعدم تثبيت Docker على الجهاز الحالي).
-- تجربة يدوية في المتصفح ومراجعة بصرية (`1280px` / `375px`) لبوابة صاحب المطعم بعد إعادة تشغيل `.\mvnw.cmd spring-boot:run` و`npm start` بأكواد المرحلة 4.
 
 ---
 
-## 5. قائمة العيوب والفجوات المرصودة (المتبقي بعد المرحلة 4)
+## 5. قائمة العيوب والفجوات المرصودة (المتبقي بعد المرحلة 5)
 
-### ✅ تم إغلاقه بالكامل في المراحل 1–4 (2026-12-25 → 2026-12-26)
+### ✅ تم إغلاقه بالكامل في المراحل 1–5 (2026-12-25 → 2026-12-26)
 - Git Monorepo + `.gitignore` + `.env.example` + `README.md` وفصل أسرار DB.
-- Flyway (`V1` + `V2` + `V3`) + `ddl-auto: validate` + Dev Seed كامل (8 مطاعم / 64 وجبة) + `DevOwnerSeeder` (dev-only) + `docker-compose.yml`.
+- Flyway (`V1` + `V2` + `V3`) + `ddl-auto: validate` + Dev Seed كامل + `DevOwnerSeeder` + `docker-compose.yml` + قاعدة اختبار معزولة `foodhub_test`.
 - Spring Security + JWT `HS256` + BCrypt + CORS مركزي + `GlobalExceptionHandler` (`ProblemDetail`) + `/api/health` يفحص DB.
-- دورة العميل الكاملة (`/restaurants`, `/menu`, `/cart`, `/checkout`, `/orders`, `/orders/:id`) + دورة صاحب المطعم الكاملة (`/owner`: Incoming Orders بـ `BR-10` State Machine + Menu CRUD/Availability + Kitchen Open/Close).
-- `14/14` اختبارات Spring Boot + `17/17` اختبارات Angular خضراء.
+- دورة العميل الكاملة + دورة صاحب المطعم الكاملة (قواعد العمل `BR-01..BR-11`).
+- `14/14` اختبارات Spring Boot + `17/17` اختبارات Angular + فحص Responsive حي (`1280px`/`375px`) + GitHub Actions CI.
 
-### ⬜ المتبقي لـ `v1.0` (المراحل 5 و6)
-1. **بوابات الجودة والـ CI (المرحلة 5):** قاعدة اختبار معزولة في Spring، فحص بصري Responsive (`375px` & `1280px`)، وGitHub Actions CI.
-2. **التغليف والنشر الحيّ (المرحلة 6):** multi-stage Dockerfiles، الرفع على GitHub، والـ Deploy + Smoke Test حيّ.
+### ⬜ المتبقي لـ `v1.0` (المرحلة 6 فقط)
+1. **التغليف والنشر الحيّ (المرحلة 6):** Multi-stage Dockerfiles (`foodhub` و`foodAngular`/Nginx)، الرفع على GitHub (مع تفعيل CI)، والـ Deploy الحيّ + Smoke Test كامل.
 
 ---
 

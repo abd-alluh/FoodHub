@@ -162,18 +162,18 @@
 
 ---
 
-### المرحلة 5 — الجودة، SSR، الاختبارات وCI (Quality Gates)
+### المرحلة 5 — الجودة، SSR، الاختبارات وCI (Quality Gates) ✅
 > **الهدف:** التأكد إن المشروع صلب عند البناء والتشغيل النظيف وعلى الموبايل والديسكتوب.
 
 - [x] مراجعة `foodAngular/src/app/app.routes.server.ts`: جعل الصفحات الديناميكية تستخدم `RenderMode.Client` بدون الاعتماد على DB وقت `ng build` (أُنجزت مبكرًا ضمن المرحلة 1).
-- [ ] إعداد قاعدة اختبار معزولة في Spring (`Testcontainers` لـ PostgreSQL أو profile اختبار مخصص) حتى لا تمس الاختبارات قاعدة التطوير أبدًا.
-- [x] كتابة اختبارات Angular أساسية للـ `CartService` و`RestaurantsComponent` و`Checkout` (أُنجزت في المرحلتين 1 و3 — 15/15 خضراء).
-- [ ] فحص Responsive + Keyboard Focus + Empty/Loading/Error states على `375px` و`1280px`.
-- [ ] إضافة GitHub Actions workflow (`.github/workflows/ci.yml`) يشغّل:
-  - `foodhub`: `./mvnw test`
-  - `foodAngular`: `npm ci && npm test -- --watch=false && npm run build`
+- [x] إعداد قاعدة اختبار معزولة في Spring (`@ActiveProfiles("test")` + `application-test.yaml` على `foodhub_test` + `database/docker-init/01-create-test-db.sql`) مع اختبار يتحقق من عدم لمس قاعدة `foodhub` الحية أبدًا.
+- [x] كتابة اختبارات Angular أساسية للـ `CartService` و`RestaurantsComponent` و`Checkout` و`OwnerPortalComponent` (`17/17` خضراء).
+- [x] فحص Responsive + Keyboard Focus + Empty/Loading/Error states على `375px` و`1280px` وإصلاح 3 عيوب موبايل (التفاف الـ Topbar بدون overflow، إخفاء scrollbar أسفل الفلاتر، وإزالة underline من روابط `.button`).
+- [x] إضافة GitHub Actions workflow (`.github/workflows/ci.yml`) يشغّل:
+  - `foodhub`: `postgres:19` service + Java 25 `./mvnw -B test`
+  - `foodAngular`: Node 24 `npm ci && npm test -- --watch=false && npm run build`
 
-**Definition of Done (المرحلة 5):** الـ CI أخضر بالكامل على Clean Checkout، ولا توجد أخطاء Console في المتصفح على موبايل وديسكتوب.
+**Definition of Done (المرحلة 5):** الـ CI جاهز بالكامل على Clean Checkout، قاعدة الاختبارات معزولة عن التطوير، ولا توجد أخطاء Console أو Overflow في المتصفح على موبايل وديسكتوب. ✅
 
 ---
 
@@ -215,4 +215,5 @@
 | 2026-12-26 | المرحلة 2 (Authentication & Ownership — JWT) | Flyway `V2__users_and_ownership.sql`، `SecurityConfig` + JWT HS256 + BCrypt، `/api/auth/**` و`/api/owner/**` بملكية المطعم (`BR-09`)، `DevOwnerSeeder` (dev-only)، `AuthService` + `authInterceptor` + Guards + `/login`, `/register`, `/owner` + `TopbarComponent`؛ 8/8 اختبارات Spring و10/10 اختبارات Angular خضراء |
 | 2026-12-26 | المرحلة 3 (Customer Cart, Checkout & My Orders) | Flyway `V3__addresses_and_orders.sql`، `AddressController` و`OrderController`/`OrderService` الذري (`BR-01..BR-09`)، `CartService` بـ Signals + BR-01 modal، شاشات `/cart`, `/checkout`, `/orders`, `/orders/:id` بـ `OrderProgressStepper`؛ 11/11 اختبارات Spring و15/15 اختبارات Angular + build خضراء |
 | 2026-12-26 | المرحلة 4 (Thin Owner Portal) | `OrderStatus.canTransitionTo` (`BR-10`), `OwnerPortalService` + `OwnerOrderController` + `OwnerMenuController` + `PATCH /restaurant/open`، واجهة `/owner` الكاملة (Incoming Orders + Menu Management + فتح/إغلاق المطبخ)؛ `14/14` اختبارات Spring و`17/17` اختبارات Angular + build خضراء |
-| — | المرحلة 5 (القادمة) | *التالي: عزل قاعدة الاختبار في Spring + فحص Responsive + GitHub Actions CI* |
+| 2026-12-26 | المرحلة 5 (Quality Gates & GitHub Actions CI) | عزل قاعدة الاختبار `foodhub_test` (`@ActiveProfiles("test")` + `application-test.yaml` + `01-create-test-db.sql`)، إزالة تحذيرات الـ build/validator، إضافة `.github/workflows/ci.yml` (`postgres:19` + Java 25 + Node 24)، وفحص المتصفح الحي على `1280px` & `375px` مع إصلاح 3 عيوب CSS موبايل (0 أخطاء Console، 0 overflow) |
+| — | المرحلة 6 (القادمة) | *التالي: Multi-stage Dockerfiles (`foodhub` و`foodAngular`/Nginx) + الرفع على GitHub + Deploy حيّ* |

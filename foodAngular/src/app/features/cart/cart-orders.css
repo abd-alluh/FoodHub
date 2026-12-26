@@ -819,6 +819,13 @@
     grid-template-columns: 1fr;
   }
 
+  .cart-pill {
+    min-height: 36px;
+    padding: 0 10px;
+    gap: 6px;
+    font-size: 12px;
+  }
+
   .cart-pill-total,
   .delivery-note {
     display: none;

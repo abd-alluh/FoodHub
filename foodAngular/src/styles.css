@@ -114,6 +114,7 @@ body {
   font-size: 14px;
   font-weight: 650;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .nav-link[aria-current='page'],
@@ -189,6 +190,8 @@ body {
   border-radius: 8px;
   font-size: 14px;
   font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
   transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
 }
 
@@ -241,25 +244,68 @@ button {
 
 @media (max-width: 767px) {
   .topbar-inner {
-    min-height: 60px;
-    gap: 12px;
-    padding-inline: 16px;
+    flex-wrap: wrap;
+    min-height: 0;
+    gap: 8px 10px;
+    padding: 10px 14px;
   }
 
   .brand {
-    gap: 8px;
-    font-size: 18px;
+    gap: 7px;
+    font-size: 17px;
   }
 
   .brand-mark {
-    width: 32px;
-    border-radius: 10px;
+    width: 30px;
+    border-radius: 9px;
+    font-size: 16px;
+  }
+
+  .primary-nav {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-border);
+    scrollbar-width: none;
+  }
+
+  .primary-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .topbar-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    min-width: 0;
+    margin-inline-start: auto;
   }
 
   .nav-link {
-    min-height: 38px;
-    padding-inline: 9px;
+    min-height: 36px;
+    padding-inline: 10px;
     font-size: 13px;
+  }
+
+  .account-chip {
+    min-height: 36px;
+    padding: 0 9px;
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .account-name {
+    max-width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topbar-btn {
+    min-height: 36px;
+    padding-inline: 10px;
+    font-size: 12px;
   }
 
   .delivery-note {
@@ -268,8 +314,8 @@ button {
   }
 
   .button {
-    min-height: 44px;
-    padding-inline: 11px;
+    min-height: 40px;
+    padding-inline: 12px;
     font-size: 13px;
   }
 }

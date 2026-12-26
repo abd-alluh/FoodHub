@@ -118,7 +118,12 @@
   gap: 8px;
   overflow-x: auto;
   padding-block: 8px 4px;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.filter-row::-webkit-scrollbar {
+  display: none;
 }
 
 .filter-chip {

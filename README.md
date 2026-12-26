@@ -8,7 +8,7 @@ A full-stack food ordering web application built with **Angular**, **Spring Boot
 
 FoodHub is being built iteratively toward a **Real Shippable MVP (`v1.0`)** — neither a read-only demo nor an over-scoped enterprise platform.
 
-### Working Today (Phases 1–4 Complete — End-to-End Customer & Owner MVP)
+### Working Today (Phases 1–5 Complete — Ready for Containerization & Deploy)
 - **Public restaurant storefront (`/restaurants`):** search by restaurant or cuisine, dynamic cuisine filter chips, open/closed status badges, delivery fees in `EGP`, keyboard-accessible focus states, and loading/empty/error states.
 - **Restaurant menu & single-restaurant cart (`/restaurants/:id/menu`, `/cart`):** reactive route parameters, `GET /api/restaurants/{id}` + `/menu` loading, dynamic meal categories, ingredients & out-of-stock notes, Add-to-Cart & inline `1..20` quantity steppers (disabled when closed or unavailable), sticky desktop cart sidebar, mobile sticky cart bar, and BR-01 Clear-Cart confirmation modal when switching restaurants.
 - **Authentication & Role/Ownership Security (`/login`, `/register`, `/owner`):** Spring Security + stateless **JWT Bearer** (`HS256`) + BCrypt hashing, `CUSTOMER` & `OWNER` roles, Angular `AuthService` + `authInterceptor` + `authGuard`/`ownerGuard`, `returnUrl` preservation across login/register, and strict server-enforced ownership on every customer and owner endpoint (`BR-09`).
@@ -16,13 +16,12 @@ FoodHub is being built iteratively toward a **Real Shippable MVP (`v1.0`)** — 
 - **Thin Owner Portal (`/owner`):** dark operational sidebar with 1-click kitchen Open/Close toggle (`PATCH /api/owner/restaurant/open`), **Incoming Orders** queue with status filter chips (`GET /api/owner/orders`) and strict `BR-10` status transitions (`PLACED → ACCEPTED → PREPARING → READY` or `PLACED → REJECTED`, invalid jumps rejected with `409 INVALID_STATUS_TRANSITION`), plus **Menu Management** (`GET/POST/PUT /api/owner/menu`, `PATCH /api/owner/menu/{itemId}/availability` with optional out-of-stock ingredients).
 - **404 fallback page (`**`):** clean not-found view with navigation back to `/restaurants`.
 - **REST API (`foodhub`):** `GET /api/health`, `GET /api/restaurants/**`, `POST /api/auth/register|login`, `GET /api/auth/me`, `GET/POST/DELETE /api/addresses`, `POST/GET /api/orders`, `GET /api/orders/{id}`, `GET /api/owner/restaurant`, `PATCH /api/owner/restaurant/open`, `GET /api/owner/orders`, `PATCH /api/owner/orders/{id}/status`, `GET/POST/PUT /api/owner/menu`, `PATCH /api/owner/menu/{id}/availability`, centralized CORS (`CORS_ALLOWED_ORIGINS`), and global RFC 9457 `ProblemDetail` error handling.
-- **Database migrations & dev seed:** **Flyway** (`V1__init_schema.sql`, `V2__users_and_ownership.sql`, `V3__addresses_and_orders.sql`) + Hibernate `ddl-auto: validate` + separated dev-only repeatable seed (`8` restaurants / `64` meals) + optional dev-only owner seeder (`DEV_SEED_ENABLED=false` by default) + `docker-compose.yml` for PostgreSQL 19.
-- **Tests:** 14 Spring Boot MockMvc integration tests + 17 Angular Vitest unit tests, all passing.
+- **Database migrations & isolated test DB:** **Flyway** (`V1__init_schema.sql`, `V2__users_and_ownership.sql`, `V3__addresses_and_orders.sql`) + Hibernate `ddl-auto: validate` + separated dev-only repeatable seed (`8` restaurants / `64` meals) + optional dev-only owner seeder (`DEV_SEED_ENABLED=false` by default) + dedicated `test` profile targeting isolated `foodhub_test` DB + `docker-compose.yml` for PostgreSQL 19 (auto-creating `foodhub_test`).
+- **Quality gates & CI:** 14 Spring Boot MockMvc integration tests (running against isolated `foodhub_test`) + 17 Angular Vitest unit tests + responsive QA verified at Desktop `1280px` & Mobile `375px` with zero console errors + GitHub Actions CI (`.github/workflows/ci.yml`).
 - **Design system & UX prototype (`ux/`):** WCAG AA color/typography tokens (`ux/DESIGN.md`) and full interactive MVP prototype (`ux/index.html`).
 
-### Planned for `v1.0` (Final Quality & Deploy Phases — see [docs/to-do-plan.md](docs/to-do-plan.md))
-- **Phase 5 — Quality Gates & CI:** isolated backend test DB, responsive QA (`375px` & `1280px`), and GitHub Actions CI.
-- **Phase 6 — Packaging & Live Deploy:** multi-stage Dockerfiles, production deployment, and live end-to-end smoke test.
+### Planned for `v1.0` (Final Deploy Phase — see [docs/to-do-plan.md](docs/to-do-plan.md))
+- **Phase 6 — Packaging & Live Deploy:** multi-stage Dockerfiles, GitHub push, live production deployment, and end-to-end smoke test.
 
 ### Deliberately Deferred (`v1.1` / `v2.0`)
 - Online payment gateways, refunds, and tax invoicing.
@@ -122,6 +121,7 @@ Store local values in `.env` (git-ignored) or export them in your shell / deploy
 | `DB_NAME` | Docker Compose | `foodhub` | PostgreSQL database name created by `docker-compose.yml` |
 | `DB_PORT` | Docker Compose | `5432` | Host port mapped to PostgreSQL in `docker-compose.yml` |
 | `DB_URL` | Yes (prod) | `jdbc:postgresql://localhost:5432/foodhub` | JDBC PostgreSQL connection URL |
+| `TEST_DB_URL` | No | `jdbc:postgresql://localhost:5432/foodhub_test` | Isolated PostgreSQL database URL used by Spring Boot tests (`@ActiveProfiles("test")`) |
 | `DB_USERNAME` | Yes (prod) | `postgres` | PostgreSQL database username |
 | `DB_PASSWORD` | Yes | *(empty)* | PostgreSQL database password |
 | `FLYWAY_LOCATIONS` | No | `classpath:db/migration` | Flyway migration locations. Add `,classpath:db/dev-seed` in local dev only; keep default in production |
@@ -136,6 +136,8 @@ Store local values in `.env` (git-ignored) or export them in your shell / deploy
 ## Testing & Build Commands
 
 ### Backend (`foodhub`)
+Backend integration tests use the `test` Spring profile (`application-test.yaml`) and run against an isolated `foodhub_test` PostgreSQL database (auto-created by `docker-compose.yml`, or run `CREATE DATABASE foodhub_test;` once on a local PostgreSQL server) so they never touch your primary `foodhub` data:
+
 ```powershell
 cd foodhub
 .\mvnw.cmd test
@@ -148,7 +150,7 @@ npm test -- --watch=false
 npm run build
 ```
 
-> **Current status note (2026-12-26):** All 14 Spring Boot MockMvc tests (`.\mvnw.cmd test`), all 17 Angular Vitest unit tests (`npm test -- --watch=false`), and the Angular production build (`npm run build`) pass. Angular dev server proxies `/api` to `http://localhost:8080` via `foodAngular/proxy.conf.json`.
+> **Current status note (2026-12-26):** All 14 Spring Boot MockMvc tests (`.\mvnw.cmd test` against isolated `foodhub_test`), all 17 Angular Vitest unit tests (`npm test -- --watch=false`), the Angular production build (`npm run build`), and responsive QA (`1280px` & `375px`, 0 console errors) pass. GitHub Actions CI is configured in `.github/workflows/ci.yml`.
 
 ---
 
