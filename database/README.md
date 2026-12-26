@@ -37,12 +37,19 @@ You can use **any** PostgreSQL 19 instance listening on `localhost:5432` with an
   - `owner.cedar@foodhub.local` → owns **Cedar & Smoke**
 - **Production safety:** `FLYWAY_LOCATIONS` defaults to `classpath:db/migration` only and `DEV_SEED_ENABLED` defaults to `false`, so neither sample restaurants nor dev owner accounts are ever seeded in production.
 
-### Optional Project-Local Cluster Scripts (`database/data`)
-If you prefer running an isolated PostgreSQL 19 cluster inside `database/data` instead of the Windows service, stop the Windows `postgresql-x64-19` service first so port `5432` is free, then run:
+### Helper Scripts (`database\start.ps1` & `database\stop.ps1`)
+Run `.\database\start.ps1` to verify (or start) your active PostgreSQL 19 instance on `localhost:5432` (uses the Windows `postgresql-x64-19` service by default when installed, so it won't collide with port `5432`):
 
 ```powershell
 .\database\start.ps1
 .\database\stop.ps1
+```
+
+If you explicitly want to use the isolated project-local cluster in `database\data` instead of the Windows service, stop `postgresql-x64-19` first and pass `-UseLocalCluster`:
+
+```powershell
+.\database\start.ps1 -UseLocalCluster
+.\database\stop.ps1 -UseLocalCluster
 ```
 
 ### Manual SQL Seeding

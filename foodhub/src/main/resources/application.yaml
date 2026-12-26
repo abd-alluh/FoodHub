@@ -23,6 +23,9 @@ spring:
 server:
   error:
     include-stacktrace: never
+  servlet:
+    session:
+      persistent: false
 
 app:
   cors:
