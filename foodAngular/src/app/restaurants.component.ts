@@ -19,7 +19,7 @@ import { TopbarComponent } from './shared/components/topbar.component';
             <p class="eyebrow">FoodHub delivery</p>
             <h1 id="page-title">Order fresh meals, delivered fast.</h1>
             <p class="lead">
-              Browse local kitchens, explore live menus, and check dish availability in real time.
+              Browse local kitchens, build your cart, and place cash-on-delivery orders with live status tracking.
             </p>
           </div>
 

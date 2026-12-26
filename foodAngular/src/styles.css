@@ -2,6 +2,7 @@
 @import './app/restaurant-menu.component.css';
 @import './app/features/auth/auth.css';
 @import './app/features/owner/owner-portal.css';
+@import './app/features/cart/cart-orders.css';
 
 :root {
   color-scheme: light;

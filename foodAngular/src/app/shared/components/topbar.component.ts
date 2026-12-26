@@ -1,11 +1,13 @@
+import { CurrencyPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { CartService } from '../../features/cart/cart.service';
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [CurrencyPipe, RouterLink, RouterLinkActive],
   template: `
     <header class="topbar">
       <div class="topbar-inner">
@@ -23,6 +25,11 @@ import { AuthService } from '../../core/auth/auth.service';
           >
             Restaurants
           </a>
+          @if (authService.isCustomer()) {
+            <a class="nav-link" routerLink="/orders" routerLinkActive="is-current">
+              My Orders
+            </a>
+          }
           @if (authService.isOwner()) {
             <a class="nav-link" routerLink="/owner" routerLinkActive="is-current">
               Owner Portal
@@ -31,10 +38,20 @@ import { AuthService } from '../../core/auth/auth.service';
         </nav>
 
         <div class="topbar-actions">
-          <span class="delivery-note">
-            <span class="delivery-dot" aria-hidden="true"></span>
-            Cash on delivery
-          </span>
+          @if (!authService.isOwner()) {
+            <a
+              class="cart-pill"
+              routerLink="/cart"
+              routerLinkActive="is-current"
+              aria-label="Shopping cart"
+            >
+              <span>Cart</span>
+              @if (cartService.itemCount() > 0) {
+                <span class="cart-pill-count">{{ cartService.itemCount() }}</span>
+                <span class="cart-pill-total">{{ cartService.total() | currency: 'EGP' }}</span>
+              }
+            </a>
+          }
 
           @if (authService.user(); as currentUser) {
             <div class="account-chip">
@@ -55,6 +72,7 @@ import { AuthService } from '../../core/auth/auth.service';
 })
 export class TopbarComponent {
   readonly authService = inject(AuthService);
+  readonly cartService = inject(CartService);
   private readonly router = inject(Router);
 
   signOut(): void {

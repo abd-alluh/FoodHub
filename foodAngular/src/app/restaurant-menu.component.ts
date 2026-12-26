@@ -4,6 +4,9 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subject, catchError, combineLatest, forkJoin, map, of, startWith, switchMap } from 'rxjs';
+import { AuthService } from './core/auth/auth.service';
+import { CART_MAX_ITEM_QUANTITY } from './features/cart/cart.models';
+import { CartService } from './features/cart/cart.service';
 import { MenuItem } from './menu-item';
 import { Restaurant } from './restaurant';
 import { RestaurantsService } from './restaurants.service';
@@ -22,7 +25,10 @@ type MenuLoadResult =
     <div class="app-shell">
       <app-topbar />
 
-      <main class="page menu-page">
+      <main
+        class="page menu-page menu-page-wide"
+        [class.menu-page-has-cart]="!cartService.isEmpty() && !authService.isOwner()"
+      >
         <a class="menu-back-link" routerLink="/restaurants">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="m15 18-6-6 6-6"></path>
@@ -73,79 +79,183 @@ type MenuLoadResult =
             </div>
           }
 
-          <section class="menu-content" aria-labelledby="menu-title">
-            <div class="menu-section-head">
-              <div>
-                <h2 id="menu-title">The menu</h2>
-                <p aria-live="polite">
-                  {{ filteredMenuItems().length }}
-                  {{ filteredMenuItems().length === 1 ? 'item' : 'items' }}
-                </p>
+          <div class="menu-workspace">
+            <section class="menu-content" aria-labelledby="menu-title">
+              <div class="menu-section-head">
+                <div>
+                  <h2 id="menu-title">The menu</h2>
+                  <p aria-live="polite">
+                    {{ filteredMenuItems().length }}
+                    {{ filteredMenuItems().length === 1 ? 'item' : 'items' }}
+                  </p>
+                </div>
               </div>
-            </div>
 
-            @if (menuItems().length > 0) {
-              <div class="menu-categories" aria-label="Menu categories">
-                @for (category of categories(); track category) {
-                  <button
-                    class="filter-chip"
-                    type="button"
-                    [class.is-active]="selectedCategory() === category"
-                    [attr.aria-pressed]="selectedCategory() === category"
-                    (click)="selectedCategory.set(category)"
+              @if (menuItems().length > 0) {
+                <div class="menu-categories" aria-label="Menu categories">
+                  @for (category of categories(); track category) {
+                    <button
+                      class="filter-chip"
+                      type="button"
+                      [class.is-active]="selectedCategory() === category"
+                      [attr.aria-pressed]="selectedCategory() === category"
+                      (click)="selectedCategory.set(category)"
+                    >
+                      {{ category }}
+                    </button>
+                  }
+                </div>
+              }
+
+              @if (filteredMenuItems().length === 0) {
+                <section class="state-panel menu-state" aria-live="polite">
+                  <span class="state-icon" aria-hidden="true">·</span>
+                  <h2>{{ menuItems().length ? 'No meals in this category' : 'This menu is empty for now' }}</h2>
+                  <p>{{ menuItems().length ? 'Choose another category to see more meals.' : 'Please check back soon for menu items.' }}</p>
+                  @if (menuItems().length) {
+                    <button class="button button-secondary" type="button" (click)="selectedCategory.set('All')">
+                      Show all meals
+                    </button>
+                  }
+                </section>
+              } @else {
+                <div class="meal-list">
+                  @for (item of filteredMenuItems(); track item.id) {
+                    <article class="meal-card">
+                      <div class="meal-card-heading">
+                        <div class="meal-title-group">
+                          <p class="meal-category">{{ item.category }}</p>
+                          <h3>{{ item.name }}</h3>
+                        </div>
+                        <span
+                          class="meal-availability"
+                          [class.is-available]="currentRestaurant.open && item.available"
+                          [class.is-unavailable]="currentRestaurant.open && !item.available"
+                          [class.is-pending]="!currentRestaurant.open"
+                        >
+                          <span class="status-dot" aria-hidden="true"></span>
+                          {{ !currentRestaurant.open ? 'Waiting for restaurant to open' : item.available ? 'Available' : 'Unavailable' }}
+                        </span>
+                      </div>
+
+                      <div class="meal-card-footer">
+                        <div class="ingredients-block">
+                          <span>Ingredients</span>
+                          <p>{{ item.ingredients.join(' · ') }}</p>
+                          @if (currentRestaurant.open && !item.available && item.outOfStockIngredients.length) {
+                            <p class="out-of-stock-note">Out of stock: {{ item.outOfStockIngredients.join(', ') }}</p>
+                          }
+                        </div>
+
+                        <div class="meal-card-right">
+                          <span class="meal-price">{{ item.price | currency: 'EGP' }}</span>
+
+                          @if (!authService.isOwner()) {
+                            @if (isInCurrentRestaurantCart(currentRestaurant.id, item.id)) {
+                              <div class="qty-stepper" aria-label="Meal quantity in cart">
+                                <button
+                                  class="qty-btn"
+                                  type="button"
+                                  [attr.aria-label]="'Decrease quantity of ' + item.name"
+                                  (click)="cartService.decrement(item.id)"
+                                >
+                                  −
+                                </button>
+                                <span class="qty-value tabular">{{ cartService.getItemQuantity(item.id) }}</span>
+                                <button
+                                  class="qty-btn"
+                                  type="button"
+                                  [disabled]="cartService.getItemQuantity(item.id) >= maxQuantity"
+                                  [attr.aria-label]="'Increase quantity of ' + item.name"
+                                  (click)="cartService.increment(item.id)"
+                                >
+                                  +
+                                </button>
+                              </div>
+                            } @else {
+                              <button
+                                class="button button-primary meal-add-btn"
+                                type="button"
+                                [disabled]="!currentRestaurant.open || !item.available"
+                                (click)="addToCart(currentRestaurant, item)"
+                              >
+                                {{ !currentRestaurant.open ? 'Closed' : item.available ? 'Add to cart' : 'Unavailable' }}
+                              </button>
+                            }
+                          }
+                        </div>
+                      </div>
+                    </article>
+                  }
+                </div>
+              }
+            </section>
+
+            @if (!authService.isOwner()) {
+              <aside class="summary-card sticky-panel menu-cart-sidebar" aria-label="Your cart">
+                <h2>Your cart</h2>
+
+                @if (cartService.isEmpty()) {
+                  <p class="sidebar-cart-empty">
+                    Add available meals from an open kitchen to build your cash-on-delivery order.
+                  </p>
+                } @else {
+                  @if (cartService.restaurant(); as cartRest) {
+                    <p class="muted-meta">
+                      From <strong>{{ cartRest.name }}</strong>
+                    </p>
+                  }
+
+                  <ul class="sidebar-cart-items">
+                    @for (line of cartService.items(); track line.menuItemId) {
+                      <li>
+                        <span>
+                          <strong class="tabular">{{ line.quantity }}×</strong> {{ line.name }}
+                        </span>
+                        <span class="tabular">{{ line.price * line.quantity | currency: 'EGP' }}</span>
+                      </li>
+                    }
+                  </ul>
+
+                  <dl class="summary-rows">
+                    <div>
+                      <dt>Subtotal</dt>
+                      <dd class="tabular">{{ cartService.subtotal() | currency: 'EGP' }}</dd>
+                    </div>
+                    <div>
+                      <dt>Delivery fee</dt>
+                      <dd class="tabular">{{ cartService.deliveryFee() | currency: 'EGP' }}</dd>
+                    </div>
+                    <div class="summary-total-row">
+                      <dt>Total</dt>
+                      <dd class="tabular">{{ cartService.total() | currency: 'EGP' }}</dd>
+                    </div>
+                  </dl>
+
+                  <a class="button button-primary full-width-btn" routerLink="/checkout">
+                    Proceed to checkout
+                  </a>
+                  <a
+                    class="button button-secondary full-width-btn"
+                    style="margin-top: 8px"
+                    routerLink="/cart"
                   >
-                    {{ category }}
-                  </button>
+                    Review cart ({{ cartService.itemCount() }})
+                  </a>
                 }
-              </div>
+              </aside>
             }
+          </div>
 
-            @if (filteredMenuItems().length === 0) {
-              <section class="state-panel menu-state" aria-live="polite">
-                <span class="state-icon" aria-hidden="true">·</span>
-                <h2>{{ menuItems().length ? 'No meals in this category' : 'This menu is empty for now' }}</h2>
-                <p>{{ menuItems().length ? 'Choose another category to see more meals.' : 'Please check back soon for menu items.' }}</p>
-                @if (menuItems().length) {
-                  <button class="button button-secondary" type="button" (click)="selectedCategory.set('All')">
-                    Show all meals
-                  </button>
-                }
-              </section>
-            } @else {
-              <div class="meal-list">
-                @for (item of filteredMenuItems(); track item.id) {
-                  <article class="meal-card">
-                    <div class="meal-card-heading">
-                      <div class="meal-title-group">
-                        <p class="meal-category">{{ item.category }}</p>
-                        <h3>{{ item.name }}</h3>
-                      </div>
-                      <span
-                        class="meal-availability"
-                        [class.is-available]="currentRestaurant.open && item.available"
-                        [class.is-unavailable]="currentRestaurant.open && !item.available"
-                        [class.is-pending]="!currentRestaurant.open"
-                      >
-                        <span class="status-dot" aria-hidden="true"></span>
-                        {{ !currentRestaurant.open ? 'Waiting for restaurant to open' : item.available ? 'Available' : 'Unavailable' }}
-                      </span>
-                    </div>
-
-                    <div class="meal-card-footer">
-                      <div class="ingredients-block">
-                        <span>Ingredients</span>
-                        <p>{{ item.ingredients.join(' · ') }}</p>
-                        @if (currentRestaurant.open && !item.available && item.outOfStockIngredients.length) {
-                          <p class="out-of-stock-note">Out of stock: {{ item.outOfStockIngredients.join(', ') }}</p>
-                        }
-                      </div>
-                      <span class="meal-price">{{ item.price | currency: 'EGP' }}</span>
-                    </div>
-                  </article>
-                }
-              </div>
-            }
-          </section>
+          @if (!authService.isOwner() && !cartService.isEmpty()) {
+            <a class="mobile-cart-bar" routerLink="/cart" aria-label="View shopping cart">
+              <span>
+                <strong class="tabular">{{ cartService.itemCount() }}</strong>
+                {{ cartService.itemCount() === 1 ? 'item' : 'items' }} · View cart
+              </span>
+              <strong class="tabular">{{ cartService.total() | currency: 'EGP' }}</strong>
+            </a>
+          }
         } @else {
           <section class="state-panel menu-state" role="status">
             <span class="state-icon" aria-hidden="true">?</span>
@@ -155,6 +265,38 @@ type MenuLoadResult =
           </section>
         }
       </main>
+
+      @if (cartService.pendingSwitch(); as switchPrompt) {
+        <div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="switch-modal-title">
+          <div class="modal-card">
+            <p class="eyebrow">Single-restaurant cart</p>
+            <h2 id="switch-modal-title">Start a new order?</h2>
+            <p>
+              Your cart currently contains items from
+              <strong>{{ cartService.restaurant()?.name }}</strong>.
+              Adding <strong>{{ switchPrompt.item.name }}</strong> from
+              <strong>{{ switchPrompt.newRestaurant.name }}</strong>
+              will clear your current cart.
+            </p>
+            <div class="modal-actions">
+              <button
+                class="button button-secondary"
+                type="button"
+                (click)="cartService.cancelRestaurantSwitch()"
+              >
+                Keep current cart
+              </button>
+              <button
+                class="button button-primary"
+                type="button"
+                (click)="cartService.confirmRestaurantSwitch()"
+              >
+                Clear cart &amp; add
+              </button>
+            </div>
+          </div>
+        </div>
+      }
     </div>
   `,
 })
@@ -163,6 +305,10 @@ export class RestaurantMenuComponent implements OnInit {
   private readonly restaurantsService = inject(RestaurantsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly reload$ = new Subject<void>();
+
+  readonly authService = inject(AuthService);
+  readonly cartService = inject(CartService);
+  readonly maxQuantity = CART_MAX_ITEM_QUANTITY;
 
   readonly restaurant = signal<Restaurant | null>(null);
   readonly menuItems = signal<MenuItem[]>([]);
@@ -234,5 +380,16 @@ export class RestaurantMenuComponent implements OnInit {
 
   loadMenu(): void {
     this.reload$.next();
+  }
+
+  addToCart(restaurant: Restaurant, item: MenuItem): void {
+    this.cartService.addItem(restaurant, item);
+  }
+
+  isInCurrentRestaurantCart(restaurantId: number, menuItemId: number): boolean {
+    return (
+      this.cartService.restaurant()?.id === restaurantId &&
+      this.cartService.getItemQuantity(menuItemId) > 0
+    );
   }
 }

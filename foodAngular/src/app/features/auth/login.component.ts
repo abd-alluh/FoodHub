@@ -63,7 +63,7 @@ import { TopbarComponent } from '../../shared/components/topbar.component';
 
           <p class="auth-switch">
             New to FoodHub?
-            <a routerLink="/register">Create a customer account</a>
+            <a routerLink="/register" queryParamsHandling="merge">Create a customer account</a>
           </p>
         </section>
       </main>

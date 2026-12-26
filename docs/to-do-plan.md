@@ -1,6 +1,6 @@
 # FoodHub — To-Do Plan (خطة الوصول إلى v1.0 حقيقي جاهز للرفع)
 
-> **آخر تحديث:** 2026-12-25  
+> **آخر تحديث:** 2026-12-26  
 > **المرجع الحالي:** راجع [what-is-done.md](./what-is-done.md) لمعرفة كل ما أُنجز والعيوب المرصودة.  
 > **مصادر الخطة:** تحليل الكود الفعلي + `fork-1.md` + مشاورات **Astra** (`apifuli/gpt-6.3-astra#high`) و**Sol** (`hollow/gpt-6.2-sol#high`) عبر OpenCode.
 
@@ -116,29 +116,29 @@
 
 ---
 
-### المرحلة 3 — السلة والطلب الكاش (Customer Cart, Checkout & My Orders)
+### المرحلة 3 — السلة والطلب الكاش (Customer Cart, Checkout & My Orders) ✅
 > **الهدف:** إقفال تجربة العميل من تصفح المنيو لحد تأكيد الطلب ومتابعته (BR-01 .. BR-08).
 
-- [ ] Flyway Migration `V3__addresses_and_orders.sql`:
-  - [ ] جدول `addresses` (`id`, `user_id`, `label`, `street`, `city`, `phone`, `notes`).
-  - [ ] جدول `orders` (`id`, `customer_id`, `restaurant_id`, `status`, `payment_method` = `CASH`, `delivery_address_snapshot`, `phone_snapshot`, `subtotal`, `delivery_fee`, `total`, `created_at`, `updated_at`).
-  - [ ] جدول `order_items` (`id`, `order_id`, `menu_item_id`, `meal_name_snapshot`, `unit_price_snapshot`, `quantity`, `line_total`).
-- [ ] Endpoints العناوين والطلبات في Spring:
-  - [ ] `GET/POST /api/addresses` (خاصة بالعميل المسجّل).
-  - [ ] `POST /api/orders` داخل `@Transactional`:
-    - [ ] التحقق أن كل العناصر من نفس المطعم (`BR-01`) والكميات `1..20` (`BR-02`).
-    - [ ] التحقق أن المطعم مفتوح (`open = true`) وكل الوجبات متاحة (`available = true`) (`BR-05`)، وإلا رفض بـ `409`/`422`.
-    - [ ] قراءة الأسعار الحالية ورسوم التوصيل من DB وحساب `subtotal` و`total` بـ `BigDecimal` (`BR-03/04/07`).
-    - [ ] حفظ `Order` و`OrderItem` مع Snapshots (`BR-06/08`) وإرجاع `201 Created`.
-  - [ ] `GET /api/orders` (أحدث أولًا، للعميل فقط) و`GET /api/orders/{id}` (مع تحقق ملكية العميل `BR-09`).
-- [ ] شاشات Angular (وفق `ux/DESIGN.md` و`ux/index.html`):
-  - [ ] `CartService` بـ Signals (سلة لمطعم واحد + Modal تأكيد مسح السلة عند التبديل لمطعم آخر + حفظ مؤقت في `localStorage` محمي ضد SSR).
-  - [ ] زر `Add to Cart` و`QuantityStepper` (`1..20`) داخل شاشة المنيو (معطّل للوجبة غير المتاحة أو المطعم المغلق) + ملخص السلة الجانبي/الشريط السفلي للموبايل.
-  - [ ] شاشة `Cart` وشاشة `Checkout` (اختيار/إضافة عنوان + الهاتف + مراجعة الإجمالي + Cash on Delivery + عرض أخطاء `409`/`422` بوضوح).
-  - [ ] شاشة `My Orders` وتفاصيل الطلب مع `OrderProgressStepper` (`PLACED → ACCEPTED → PREPARING → READY` أو `REJECTED`).
-- [ ] اختبارات Integration للـ OrderService: سعر مزوّر، كمية 0/21، مطعم مغلق، وجبة غير متاحة، سلة من مطعمين، وتعدّي عميل على طلب عميل آخر.
+- [x] Flyway Migration `V3__addresses_and_orders.sql`:
+  - [x] جدول `addresses` (`id`, `user_id`, `label`, `street`, `city`, `phone`, `notes`, `created_at`).
+  - [x] جدول `orders` (`id`, `customer_id`, `restaurant_id`, `restaurant_name_snapshot`, `status`, `payment_method` = `CASH`, `delivery_address_snapshot`, `phone_snapshot`, `delivery_notes`, `subtotal`, `delivery_fee`, `total`, `created_at`, `updated_at`).
+  - [x] جدول `order_items` (`id`, `order_id`, `menu_item_id`, `meal_name_snapshot`, `unit_price_snapshot`, `quantity`, `line_total`).
+- [x] Endpoints العناوين والطلبات في Spring:
+  - [x] `GET/POST/DELETE /api/addresses` (خاصة بالعميل المسجّل مع تحقق الملكية).
+  - [x] `POST /api/orders` داخل `@Transactional`:
+    - [x] التحقق أن كل العناصر من نفس المطعم (`BR-01`) وعدم التكرار والكميات `1..20` (`BR-02`).
+    - [x] التحقق أن المطعم مفتوح (`open = true`) وكل الوجبات متاحة (`available = true`) (`BR-05`)، وإلا رفض بـ `409` (`RESTAURANT_CLOSED` / `ITEM_UNAVAILABLE`).
+    - [x] قراءة الأسعار الحالية ورسوم التوصيل من DB وحساب `subtotal` و`total` بـ `BigDecimal` (`BR-03/04/07`).
+    - [x] حفظ `Order` و`OrderItem` مع Snapshots (`BR-06/08`) وإرجاع `201 Created`.
+  - [x] `GET /api/orders` (أحدث أولًا، للعميل فقط) و`GET /api/orders/{id}` (مع تحقق ملكية العميل `BR-09`).
+- [x] شاشات Angular (وفق `ux/DESIGN.md` و`ux/index.html`):
+  - [x] `CartService` بـ Signals (سلة لمطعم واحد + Modal تأكيد مسح السلة عند التبديل لمطعم آخر + حفظ مؤقت في `localStorage` محمي ضد SSR).
+  - [x] زر `Add to cart` و`QuantityStepper` (`1..20`) داخل شاشة المنيو (معطّل للوجبة غير المتاحة أو المطعم المغلق) + ملخص السلة الجانبي/الشريط السفلي للموبايل.
+  - [x] شاشة `Cart` (`/cart`) وشاشة `Checkout` (`/checkout`: اختيار/إضافة/حذف عنوان + الهاتف + مراجعة الإجمالي + Cash on Delivery + عرض أخطاء `409`/`400` بوضوح).
+  - [x] شاشة `My Orders` (`/orders`) وتفاصيل الطلب (`/orders/:id`) مع `OrderProgressStepper` (`PLACED → ACCEPTED → PREPARING → READY` أو `REJECTED`) وزر Refresh.
+- [x] اختبارات Integration للـ `OrderService` (`OrderAndCheckoutTests` — 11/11 خضراء): سعر مزوّر، Snapshot بعد تغيير الأسعار وحذف العنوان، كمية 0/21، دفع غير كاش، مطعم مغلق، وجبة غير متاحة، سلة من مطعمين، وتعدّي عميل/مالك على طلبات وعناوين غيره.
 
-**Definition of Done (المرحلة 3):** العميل ينشئ طلب COD حقيقي ينحفظ بـ Snapshot في PostgreSQL، وكل حالات التحقق السيئة مرفوضة ومختبرة.
+**Definition of Done (المرحلة 3):** العميل ينشئ طلب COD حقيقي ينحفظ بـ Snapshot في PostgreSQL، وكل حالات التحقق السيئة مرفوضة ومختبرة. ✅
 
 ---
 
@@ -166,7 +166,7 @@
 
 - [x] مراجعة `foodAngular/src/app/app.routes.server.ts`: جعل الصفحات الديناميكية تستخدم `RenderMode.Client` بدون الاعتماد على DB وقت `ng build` (أُنجزت مبكرًا ضمن المرحلة 1).
 - [ ] إعداد قاعدة اختبار معزولة في Spring (`Testcontainers` لـ PostgreSQL أو profile اختبار مخصص) حتى لا تمس الاختبارات قاعدة التطوير أبدًا.
-- [ ] كتابة اختبارات Angular أساسية للـ `CartService` و`RestaurantsComponent` و`Checkout`.
+- [x] كتابة اختبارات Angular أساسية للـ `CartService` و`RestaurantsComponent` و`Checkout` (أُنجزت في المرحلتين 1 و3 — 15/15 خضراء).
 - [ ] فحص Responsive + Keyboard Focus + Empty/Loading/Error states على `375px` و`1280px`.
 - [ ] إضافة GitHub Actions workflow (`.github/workflows/ci.yml`) يشغّل:
   - `foodhub`: `./mvnw test`
@@ -212,4 +212,5 @@
 | 2026-12-25 | المرحلة 1 — خطوة 2 (Database + Flyway) | إضافة Flyway (`V1__init_schema.sql`) + `ddl-auto: validate` + `R__dev_seed.sql` (dev-only) + إصلاح `database/seed.sql` + `docker-compose.yml`؛ التحقق بنجاح على DB فاضية (dev/prod) وترقية `foodhub` الحية إلى 8 مطاعم / 64 وجبة |
 | 2026-12-26 | المرحلة 1 — خطوة 3 (إكمال المرحلة 1 بالكامل!) | CORS مركزي، `RestaurantResponse` DTO و`GET /api/restaurants/{id}`، `GlobalExceptionHandler` (`ProblemDetail`)، فحص DB حقيقي في `/api/health`، Angular Dev Proxy + `API_BASE_URL`، `paramMap` تفاعلي، صفحة 404، `RenderMode.Client`، توحيد اللغة الإنجليزية، 5 اختبارات MockMvc + 6 اختبارات Vitest خضراء |
 | 2026-12-26 | المرحلة 2 (Authentication & Ownership — JWT) | Flyway `V2__users_and_ownership.sql`، `SecurityConfig` + JWT HS256 + BCrypt، `/api/auth/**` و`/api/owner/**` بملكية المطعم (`BR-09`)، `DevOwnerSeeder` (dev-only)، `AuthService` + `authInterceptor` + Guards + `/login`, `/register`, `/owner` + `TopbarComponent`؛ 8/8 اختبارات Spring و10/10 اختبارات Angular خضراء |
-| — | المرحلة 3 (القادمة) | *التالي: السلة لمطعم واحد، العناوين، `POST /api/orders` (COD + BigDecimal + Snapshots)، وشاشة My Orders* |
+| 2026-12-26 | المرحلة 3 (Customer Cart, Checkout & My Orders) | Flyway `V3__addresses_and_orders.sql`، `AddressController` و`OrderController`/`OrderService` الذري (`BR-01..BR-09`)، `CartService` بـ Signals + BR-01 modal، شاشات `/cart`, `/checkout`, `/orders`, `/orders/:id` بـ `OrderProgressStepper`؛ 11/11 اختبارات Spring و15/15 اختبارات Angular + build خضراء |
+| — | المرحلة 4 (القادمة) | *التالي: بوابة صاحب المطعم — طابور الطلبات الواردة + State Machine (`BR-10`) + التحكم في توفر الوجبات (بانتظار حسم `D4`)* |

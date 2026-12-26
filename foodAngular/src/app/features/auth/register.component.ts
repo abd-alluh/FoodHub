@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { TopbarComponent } from '../../shared/components/topbar.component';
 
@@ -77,7 +77,7 @@ import { TopbarComponent } from '../../shared/components/topbar.component';
 
           <p class="auth-switch">
             Already have an account?
-            <a routerLink="/login">Sign in</a>
+            <a routerLink="/login" queryParamsHandling="merge">Sign in</a>
           </p>
         </section>
       </main>
@@ -88,6 +88,7 @@ export class RegisterComponent {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   readonly submitting = signal(false);
   readonly serverError = signal<string | null>(null);
@@ -110,7 +111,9 @@ export class RegisterComponent {
     this.authService.register(this.form.getRawValue()).subscribe({
       next: () => {
         this.submitting.set(false);
-        void this.router.navigate(['/restaurants']);
+        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+        const safeReturnUrl = returnUrl && returnUrl.startsWith('/') ? returnUrl : null;
+        void this.router.navigateByUrl(safeReturnUrl ?? '/restaurants');
       },
       error: (err: unknown) => {
         this.submitting.set(false);
