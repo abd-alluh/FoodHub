@@ -12,4 +12,15 @@ public record MenuItemResponse(
     boolean available,
     List<String> outOfStockIngredients
 ) {
+    public static MenuItemResponse from(MenuItem item) {
+        return new MenuItemResponse(
+            item.getId(),
+            item.getName(),
+            List.copyOf(item.getIngredients()),
+            item.getCategory(),
+            item.getPrice(),
+            item.isAvailable(),
+            List.copyOf(item.getOutOfStockIngredients())
+        );
+    }
 }

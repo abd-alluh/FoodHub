@@ -58,9 +58,9 @@
 | # | القرار | الخيارات | التوصية | القرار النهائي |
 |---|---|---|---|---|
 | **D1** | تشغيل PostgreSQL محليًا | **(أ) Docker Compose + Flyway** / (ب) Postgres محلي + Flyway | **(أ)** لو Docker شغال على جهازك | ✅ **تم الحسم (2026-12-25):** Flyway + `ddl-auto: validate` على Postgres 19 المحلي (لعدم تثبيت Docker حاليًا) + `docker-compose.yml` جاهز لأي جهاز فيه Docker |
-| **D2** | نطاق v1.0 | **(أ) Customer E2E + Thin Owner Portal** / (ب) Customer فقط (v0.9) | **(أ)** | ⬜ لم يُحسم بعد |
+| **D2** | نطاق v1.0 | **(أ) Customer E2E + Thin Owner Portal** / (ب) Customer فقط (v0.9) | **(أ)** | ✅ **تم الحسم (2026-12-26):** Customer E2E + Thin Owner Portal |
 | **D3** | شكل النشر والـ Auth | **(أ) دومين واحد + Reverse Proxy + Session Cookies** / (ب) دومينان منفصلان + JWT | حسب منصة النشر المختارة | ✅ **تم الحسم (2026-12-26):** **JWT Bearer Token** (`HS256` عبر `spring-boot-starter-oauth2-resource-server`) + Angular `authInterceptor` |
-| **D4** | إدارة منيو المالك في v1.0 | **(أ) Toggle توفر فقط (أسرع)** / (ب) CRUD وجبات أساسي (إضافة/تعديل/توفر) | **(أ)** للسرعة أو **(ب)** لو الوقت يسمح | ⬜ لم يُحسم بعد |
+| **D4** | إدارة منيو المالك في v1.0 | **(أ) Toggle توفر فقط (أسرع)** / (ب) CRUD وجبات أساسي (إضافة/تعديل/توفر) | **(أ)** للسرعة أو **(ب)** لو الوقت يسمح | ✅ **تم الحسم (2026-12-26):** CRUD وجبات أساسي (`POST/PUT`) + Toggle التوفر وأسباب المخزون + فتح/إغلاق المطبخ |
 | **D5** | لغة الواجهة | **(أ) توحيدها English** / (ب) توحيدها Arabic RTL / (ج) ثنائية اللغة | **(أ)** أو **(ب)** في v1.0 لتجنب الخلط | ✅ **تم الحسم (2026-12-26):** توحيد واجهة v1.0 إلى English متطابقة مع `<html lang="en">` و`ux/DESIGN.md` |
 
 ---
@@ -142,22 +142,23 @@
 
 ---
 
-### المرحلة 4 — بوابة صاحب المطعم الرفيعة (Thin Owner Portal)
+### المرحلة 4 — بوابة صاحب المطعم الرفيعة (Thin Owner Portal) ✅
 > **الهدف:** إغلاق الدورة التشغيلية بحيث الطلب يُستقبل ويُعالج فعليًا (BR-09, BR-10).
 
-- [ ] Backend `/api/owner/**` (بالتحقق من ملكية المطعم في كل طلب):
-  - [ ] `GET /api/owner/orders` (الطلبات الواردة لمطعم المالك فقط، قابلة للفلترة حسب الحالة).
-  - [ ] `PATCH /api/owner/orders/{orderId}/status` مع State Machine صارمة (`BR-10`):
+- [x] Backend `/api/owner/**` (بالتحقق من ملكية المطعم في كل طلب):
+  - [x] `GET /api/owner/orders` (الطلبات الواردة لمطعم المالك فقط، قابلة للفلترة حسب الحالة).
+  - [x] `PATCH /api/owner/orders/{orderId}/status` مع State Machine صارمة (`BR-10`):
     - المسموح فقط: `PLACED → ACCEPTED`, `PLACED → REJECTED`, `ACCEPTED → PREPARING`, `PREPARING → READY`.
-    - أي انتقال غير صالح (مثل `REJECTED → PREPARING` أو `PLACED → READY`) يُرفض بـ `409 Conflict`.
-  - [ ] `GET /api/owner/menu` و`PATCH /api/owner/menu/{itemId}/availability` (لتغيير `available` و`outOfStockIngredients` اختياريًا).
-  - [ ] *(اختياري حسب قرار `D4`):* `POST /api/owner/menu` و`PUT /api/owner/menu/{itemId}` لإضافة وتعديل وجبة (السعر موجب > 0).
-- [ ] Frontend `features/owner/` (بـ `OwnerSidebar` الداكن `#1C1917` من `ux/DESIGN.md`):
-  - [ ] شاشة **Incoming Orders** تعرض الطلبات وتفاصيلها وأزرار الانتقال المتاحة فقط لكل حالة (Accept / Reject / Start Preparing / Mark Ready) مع معالجة `409`.
-  - [ ] شاشة **Menu Availability** (تبديل توفر الوجبة + فورم الإضافة/التعديل لو اخترنا `D4 = ب`).
-- [ ] اختبارات Integration: مالك A يعدّل طلباته ووجباته بنجاح؛ مالك B يأخذ `403` على مطعم A؛ انتقال حالة غير صالح يأخذ `409`.
+    - أي انتقال غير صالح (مثل `REJECTED → PREPARING` أو `PLACED → READY`) يُرفض بـ `409 Conflict` (`INVALID_STATUS_TRANSITION`).
+  - [x] `PATCH /api/owner/restaurant/open` لفتح/إغلاق المطبخ حيًّا مع انعكاس فوري على Checkout (`BR-05`).
+  - [x] `GET /api/owner/menu` و`PATCH /api/owner/menu/{itemId}/availability` (لتغيير `available` و`outOfStockIngredients` اختياريًا).
+  - [x] `POST /api/owner/menu` و`PUT /api/owner/menu/{itemId}` لإضافة وتعديل الوجبات (السعر > 0 مع حفظ Snapshots الطلبات القديمة).
+- [x] Frontend `features/owner/` (بـ `OwnerSidebar` الداكن `#1C1917` من `ux/DESIGN.md`):
+  - [x] شاشة **Incoming Orders** تعرض الطلبات وتفاصيلها وفلاتر الحالة وأزرار الانتقال المتاحة فقط لكل حالة (`Accept order` / `Reject` / `Start preparing` / `Mark ready`) مع معالجة `409`.
+  - [x] شاشة **Menu Management** (تبديل توفر الوجبة مع سبب اختياري + فورم الإضافة والتعديل + زر فتح/إغلاق المطبخ).
+- [x] اختبارات Integration (`OwnerPortalTests` — `14/14` خضراء) واختبارات Angular (`owner-portal.component.spec.ts` — `17/17` خضراء): مالك A يعدّل طلباته ووجباته بنجاح؛ مالك B يأخذ `403` على مطعم A؛ انتقال حالة غير صالح يأخذ `409`.
 
-**Definition of Done (المرحلة 4):** دورة كاملة تعمل: العميل يطلب → المالك يقبل ويحضّر ويجهّز → العميل يعمل refresh ويرى `READY`، وتعديل توفر وجبة يمنع طلبها فورًا.
+**Definition of Done (المرحلة 4):** دورة كاملة تعمل: العميل يطلب → المالك يقبل ويحضّر ويجهّز → العميل يعمل refresh ويرى `READY`، وتعديل توفر وجبة أو إغلاق المطعم يمنع طلبها فورًا. ✅
 
 ---
 
@@ -213,4 +214,5 @@
 | 2026-12-26 | المرحلة 1 — خطوة 3 (إكمال المرحلة 1 بالكامل!) | CORS مركزي، `RestaurantResponse` DTO و`GET /api/restaurants/{id}`، `GlobalExceptionHandler` (`ProblemDetail`)، فحص DB حقيقي في `/api/health`، Angular Dev Proxy + `API_BASE_URL`، `paramMap` تفاعلي، صفحة 404، `RenderMode.Client`، توحيد اللغة الإنجليزية، 5 اختبارات MockMvc + 6 اختبارات Vitest خضراء |
 | 2026-12-26 | المرحلة 2 (Authentication & Ownership — JWT) | Flyway `V2__users_and_ownership.sql`، `SecurityConfig` + JWT HS256 + BCrypt، `/api/auth/**` و`/api/owner/**` بملكية المطعم (`BR-09`)، `DevOwnerSeeder` (dev-only)، `AuthService` + `authInterceptor` + Guards + `/login`, `/register`, `/owner` + `TopbarComponent`؛ 8/8 اختبارات Spring و10/10 اختبارات Angular خضراء |
 | 2026-12-26 | المرحلة 3 (Customer Cart, Checkout & My Orders) | Flyway `V3__addresses_and_orders.sql`، `AddressController` و`OrderController`/`OrderService` الذري (`BR-01..BR-09`)، `CartService` بـ Signals + BR-01 modal، شاشات `/cart`, `/checkout`, `/orders`, `/orders/:id` بـ `OrderProgressStepper`؛ 11/11 اختبارات Spring و15/15 اختبارات Angular + build خضراء |
-| — | المرحلة 4 (القادمة) | *التالي: بوابة صاحب المطعم — طابور الطلبات الواردة + State Machine (`BR-10`) + التحكم في توفر الوجبات (بانتظار حسم `D4`)* |
+| 2026-12-26 | المرحلة 4 (Thin Owner Portal) | `OrderStatus.canTransitionTo` (`BR-10`), `OwnerPortalService` + `OwnerOrderController` + `OwnerMenuController` + `PATCH /restaurant/open`، واجهة `/owner` الكاملة (Incoming Orders + Menu Management + فتح/إغلاق المطبخ)؛ `14/14` اختبارات Spring و`17/17` اختبارات Angular + build خضراء |
+| — | المرحلة 5 (القادمة) | *التالي: عزل قاعدة الاختبار في Spring + فحص Responsive + GitHub Actions CI* |

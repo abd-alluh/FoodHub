@@ -10,6 +10,9 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
     @EntityGraph(attributePaths = {"items", "restaurant"})
     List<CustomerOrder> findByCustomer_IdOrderByCreatedAtDescIdDesc(Long customerId);
 
-    @EntityGraph(attributePaths = {"items", "restaurant"})
+    @EntityGraph(attributePaths = {"items", "restaurant", "customer"})
     List<CustomerOrder> findByRestaurant_IdOrderByCreatedAtDescIdDesc(Long restaurantId);
+
+    @EntityGraph(attributePaths = {"items", "restaurant", "customer"})
+    List<CustomerOrder> findByRestaurant_IdAndStatusOrderByCreatedAtDescIdDesc(Long restaurantId, OrderStatus status);
 }

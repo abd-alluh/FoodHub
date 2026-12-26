@@ -8,17 +8,17 @@
 
 ## 1. ملخص سريع للحالة الحالية
 
-المشروع حاليًا أنجز **المراحل 1 و2 و3 بالكامل (التأسيس + التصفّح + JWT Auth + دورة طلب العميل الكاش E2E)**: السلة لمطعم واحد، العناوين، إنشاء الطلب الذري بحساب السيرفر والـ Snapshots، وشاشات **My Orders** و**Order Detail**.  
-المتبقي لإغلاق دورة `v1.0` بالكامل هو **المرحلة 4 (بوابة صاحب المطعم التشغيلية)** ثم **المراحل 5–6 (بوابات الجودة والـ CI والنشر)**.
+المشروع حاليًا أنجز **المراحل 1 و2 و3 و4 بالكامل (الدورة التشغيلية الكاملة للعميل وصاحب المطعم في `v1.0`)**: التصفّح، JWT Auth، السلة والطلب الكاش الذري، متابعة الطلبات، وبوابة صاحب المطعم التشغيلية (طابور الطلبات الواردة بـ State Machine صارمة + إدارة المنيو والتوفر وفتح/إغلاق المطبخ).  
+المتبقي فقط للرفع والإطلاق النهائي هو **المرحلة 5 (بوابات الجودة والـ CI)** ثم **المرحلة 6 (Dockerfiles والـ Deploy الحيّ)**.
 
 | المحور | التقدم التقريبي | الحالة الحالية |
 |---|---|---|
 | **Sprint 0 — التأسيس والبيئة** | 100% ✅ | Git monorepo + `.gitignore` + `README.md` + `.env.example` + Flyway (`V1__init_schema.sql`) + `ddl-auto: validate` + Dev Seed + `docker-compose.yml` + CORS المركزي + Angular Proxy + `ProblemDetail` + Health يفحص DB |
 | **Sprint 1 — التصفّح والمنيو** | 100% ✅ | شاشات المطاعم والمنيو + `GET /api/restaurants/{id}` + `404` حقيقي + `paramMap` تفاعلي + فلاتر cuisines ديناميكية + صفحة 404 + توحيد اللغة + اختبارات Spring وAngular خضراء |
 | **Sprint 2 — الهوية والصلاحيات (Auth)** | 100% ✅ | Spring Security + JWT HS256 + BCrypt + Flyway `V2` (`users`, `owner_id`) + `/api/auth/**` + `/api/owner/restaurant(s)` (`401`/`403` + `BR-09`) + Angular `AuthService`/`authInterceptor`/Guards + `/login`, `/register`, `/owner` + `TopbarComponent` |
-| **Sprint 3 — السلة والطلب الكاش (Checkout & Orders)** | 100% ✅ | Flyway `V3` (`addresses`, `orders`, `order_items`) + `/api/addresses/**` + `/api/orders/**` (`@Transactional`, `BigDecimal`, Snapshots, `BR-01..BR-09`) + Angular `CartService`, Menu Cart Sidebar/Modal, `/cart`, `/checkout`, `/orders`, `/orders/:id` + 11 اختبار Spring و15 اختبار Angular خضراء |
-| **Sprint 4 — بوابة صاحب المطعم (Owner Portal)** | ~20% | الهيكل المحمي (`/owner` + `/api/owner/restaurant`) جاهز؛ متبقي طابور الطلبات الواردة + State Machine (`BR-10`) + التحكم في توفر الوجبات |
-| **Sprint 5 — الجودة والنشر (Quality & Deploy)** | ~35% | 11 اختبار Spring + 15 اختبار Angular + `npm run build` خضراء + `RenderMode.Client`؛ متبقي عزل Test DB + فحص Responsive + GitHub Actions CI + Dockerfiles/Deploy |
+| **Sprint 3 — السلة والطلب الكاش (Checkout & Orders)** | 100% ✅ | Flyway `V3` (`addresses`, `orders`, `order_items`) + `/api/addresses/**` + `/api/orders/**` (`@Transactional`, `BigDecimal`, Snapshots, `BR-01..BR-09`) + Angular `CartService`, Menu Cart Sidebar/Modal, `/cart`, `/checkout`, `/orders`, `/orders/:id` |
+| **Sprint 4 — بوابة صاحب المطعم (Owner Portal)** | 100% ✅ | `/api/owner/orders` + `PATCH /status` (`BR-10` State Machine) + `PATCH /restaurant/open` + `/api/owner/menu` (`GET/POST/PUT` + `PATCH /availability`) + شاشة `/owner` كاملة (طابور الطلبات + إدارة المنيو والتوفر + فتح/إغلاق المطبخ) |
+| **Sprint 5 — الجودة والنشر (Quality & Deploy)** | ~45% | `14/14` اختبار Spring + `17/17` اختبار Angular + `npm run build` خضراء + `RenderMode.Client`؛ متبقي عزل Test DB + فحص Responsive + GitHub Actions CI + Dockerfiles/Deploy |
 
 ---
 
@@ -92,6 +92,13 @@
   - [x] Angular `CartService` (Signals + `localStorage` محمي من SSR + BR-01 switch modal)، تحديث المنيو والـ `TopbarComponent`، وبناء `/cart`, `/checkout`, `/orders`, `/orders/:id` بـ `OrderProgressStepper` وألوان `ux/DESIGN.md`.
   - [x] `11/11` اختبارات Spring Boot MockMvc (`FoodhubApplicationTests` + `AuthAndOwnershipTests` + `OrderAndCheckoutTests`) + `15/15` اختبارات Angular Vitest + `npm run build` خضراء.
 
+- [x] **المرحلة 4 — بوابة صاحب المطعم (`Thin Owner Portal`) (2026-12-26):**
+  - [x] `OrderStatus.canTransitionTo(...)` (`BR-10`) + `OwnerPortalService`, `OwnerOrderController`, `OwnerMenuController`, وتحديث `OwnerRestaurantController` (`PATCH /api/owner/restaurant/open`).
+  - [x] `GET /api/owner/orders` (مع فلتر `status` اختياري)، `PATCH /api/owner/orders/{orderId}/status` (`409 INVALID_STATUS_TRANSITION` لأي انتقال غير صالح و`403` لتعدي ملكية مطعم آخر).
+  - [x] `GET /api/owner/menu`، `POST /api/owner/menu`، `PUT /api/owner/menu/{itemId}`، و`PATCH /api/owner/menu/{itemId}/availability` (تبديل التوفر + أسباب المكونات الناقصة مع تأثير فوري على Checkout وحفظ Snapshots الطلبات القديمة).
+  - [x] شاشة `OwnerPortalComponent` (`features/owner/`) بتبويبي **Incoming Orders** و**Menu Management** + زر فتح/إغلاق المطبخ + فلاتر الحالات + فورم إضافة/تعديل الوجبات + تبديل التوفر السريع.
+  - [x] `14/14` اختبارات Spring Boot MockMvc (`OwnerPortalTests` ضمنها) + `17/17` اختبارات Angular Vitest (`owner-portal.component.spec.ts` ضمنها) + `npm run build` خضراء.
+
 ---
 
 ## 4. نتائج الفحص الحيّ الأخير (2026-12-26)
@@ -99,30 +106,30 @@
 ### ما تم التحقق منه فعليًا
 | الفحص | النتيجة المرصودة | الحالة |
 |---|---|---|
-| Git Monorepo (جذر `FoodHub`) | مهيأ على `main` + فروع نظيفة للمراحل 1–3 بدون أسرار أو ملفات DB | ✅ ناجح |
+| Git Monorepo (جذر `FoodHub`) | مهيأ على `main` + فروع نظيفة للمراحل 1–4 بدون أسرار أو ملفات DB | ✅ ناجح |
 | Flyway `V1+V2+V3` + `ddl-auto: validate` | نجح على DB فاضية (`dev`: 8 مطاعم/64 وجبة/2 ملاك، `prod`: 0 صفوف) وعلى `foodhub` الحية | ✅ ناجح |
-| اختبارات Spring Boot (`mvnw test`) | `11/11` اختبارات MockMvc ناجحة (بما فيها السعر المزوّر، Snapshot بعد تغيير الأسعار، `409` مطعم مغلق/وجبة غير متاحة، `400` مطعمين/كمية 0 و21/دفع غير كاش، و`401`/`403` لملكية العناوين والطلبات) | ✅ ناجح |
-| اختبارات Angular (`npm test -- --watch=false`) | `7` ملفات / `15/15` اختبارات Vitest ناجحة (بما فيها `CartService` و`CheckoutComponent`) | ✅ ناجح |
-| بناء Angular (`npm run build`) | نجح (`exit 0`, `455.02 kB` initial, `Prerendered 0 static routes`) | ✅ ناجح |
+| اختبارات Spring Boot (`mvnw test`) | `14/14` اختبارات MockMvc ناجحة (`FoodhubApplicationTests`, `AuthAndOwnershipTests`, `OrderAndCheckoutTests`, `OwnerPortalTests` — تغطي `BR-01..BR-11` بالكامل) | ✅ ناجح |
+| اختبارات Angular (`npm test -- --watch=false`) | `8` ملفات / `17/17` اختبار Vitest ناجح | ✅ ناجح |
+| بناء Angular (`npm run build`) | نجح (`exit 0`, `478.96 kB` initial, `Prerendered 0 static routes`) | ✅ ناجح |
 
 ### ما لم يُتحقّق منه بعد
 - تشغيل `docker compose up -d` عمليًا (لعدم تثبيت Docker على الجهاز الحالي).
-- تجربة يدوية في المتصفح ومراجعة بصرية (`1280px` / `375px`) بعد إعادة تشغيل `.\mvnw.cmd spring-boot:run` و`npm start` بأكواد المرحلة 3.
+- تجربة يدوية في المتصفح ومراجعة بصرية (`1280px` / `375px`) لبوابة صاحب المطعم بعد إعادة تشغيل `.\mvnw.cmd spring-boot:run` و`npm start` بأكواد المرحلة 4.
 
 ---
 
-## 5. قائمة العيوب والفجوات المرصودة (المتبقي بعد المرحلة 3)
+## 5. قائمة العيوب والفجوات المرصودة (المتبقي بعد المرحلة 4)
 
-### ✅ تم إغلاقه بالكامل في المراحل 1–3 (2026-12-25 → 2026-12-26)
+### ✅ تم إغلاقه بالكامل في المراحل 1–4 (2026-12-25 → 2026-12-26)
 - Git Monorepo + `.gitignore` + `.env.example` + `README.md` وفصل أسرار DB.
 - Flyway (`V1` + `V2` + `V3`) + `ddl-auto: validate` + Dev Seed كامل (8 مطاعم / 64 وجبة) + `DevOwnerSeeder` (dev-only) + `docker-compose.yml`.
 - Spring Security + JWT `HS256` + BCrypt + CORS مركزي + `GlobalExceptionHandler` (`ProblemDetail`) + `/api/health` يفحص DB.
-- دورة العميل الكاملة: السلة لمطعم واحد (`BR-01`)، العناوين، `POST /api/orders` الذري (`BR-02..BR-09`)، وشاشات `/cart`, `/checkout`, `/orders`, `/orders/:id`.
-- `11/11` اختبارات Spring Boot + `15/15` اختبارات Angular خضراء.
+- دورة العميل الكاملة (`/restaurants`, `/menu`, `/cart`, `/checkout`, `/orders`, `/orders/:id`) + دورة صاحب المطعم الكاملة (`/owner`: Incoming Orders بـ `BR-10` State Machine + Menu CRUD/Availability + Kitchen Open/Close).
+- `14/14` اختبارات Spring Boot + `17/17` اختبارات Angular خضراء.
 
-### ⬜ المتبقي لـ `v1.0` (المراحل 4 إلى 6)
-1. **بوابة صاحب المطعم التشغيلية (المرحلة 4):** عرض الطلبات الواردة، State Machine صارمة (`BR-10`)، والتحكم في توفر الوجبات (الهيكل المحمي بـ JWT جاهز في `/owner`).
-2. **عزل قاعدة الاختبار وCI والنشر (المراحل 5–6):** قاعدة اختبار معزولة في Spring، فحص بصري Responsive، GitHub Actions CI، Dockerfiles، وDeploy حيّ.
+### ⬜ المتبقي لـ `v1.0` (المراحل 5 و6)
+1. **بوابات الجودة والـ CI (المرحلة 5):** قاعدة اختبار معزولة في Spring، فحص بصري Responsive (`375px` & `1280px`)، وGitHub Actions CI.
+2. **التغليف والنشر الحيّ (المرحلة 6):** multi-stage Dockerfiles، الرفع على GitHub، والـ Deploy + Smoke Test حيّ.
 
 ---
 
@@ -134,11 +141,11 @@
 | **BR-02** | الكمية أرقام صحيحة بين `1` و`20` | ✅ مطبّق في `CartService` + `@Min(1)/@Max(20)` + قيد DB `CHECK` |
 | **BR-03** | استخدام `BigDecimal` / `NUMERIC` للأسعار | ✅ مطبّق في `Restaurant`, `MenuItem`, `CustomerOrder`, `OrderItem` |
 | **BR-04** | السيرفر يحسب الأسعار من DB ولا يثق بالفرونت | ✅ مطبّق ومختبر (الـ API يتجاهل أي `subtotal`/`total` من العميل) |
-| **BR-05** | منع الطلب من مطعم مغلق أو وجبة غير متاحة | ✅ مطبّق في الواجهة + تحقق سيرفر يرجّع `409 RESTAURANT_CLOSED` / `ITEM_UNAVAILABLE` |
-| **BR-06** | حفظ Snapshot لاسم وسعر الوجبة في `OrderItem` | ✅ مطبّق ومختبر (تغيير السعر وحذف العنوان لا يغيّر إيصال الطلب القديم) |
+| **BR-05** | منع الطلب من مطعم مغلق أو وجبة غير متاحة | ✅ مطبّق في الواجهة + تحقق سيرفر يرجّع `409 RESTAURANT_CLOSED` / `ITEM_UNAVAILABLE` (مع تحكم المالك الحيّ) |
+| **BR-06** | حفظ Snapshot لاسم وسعر الوجبة في `OrderItem` | ✅ مطبّق ومختبر (تعديل الوجبة وحذف العنوان لا يغيّران إيصال الطلب القديم) |
 | **BR-07** | الإجمالي = مجموع `(الكمية × السعر الحالي)` + رسوم التوصيل | ✅ مطبّق في `OrderService` بـ `BigDecimal` + `RoundingMode.HALF_UP` |
 | **BR-08** | إنشاء الطلب وعناصره في Transaction واحدة | ✅ مطبّق عبر `@Transactional` في `OrderService.createOrder` |
-| **BR-09** | العميل يرى طلباته فقط؛ المالك يدير مطعمه فقط | ✅ مطبّق على `/api/owner/**`, `/api/addresses/**`, `/api/orders/**` (سيُستكمل لمسارات طلبات المالك في المرحلة 4) |
-| **BR-10** | رفض انتقالات حالة الطلب غير الصالحة | ⬜ المرحلة 4 |
+| **BR-09** | العميل يرى طلباته فقط؛ المالك يدير مطعمه فقط | ✅ مطبّق ومختبر بالكامل على كل مسارات العميل والمالك (`403 FORBIDDEN`) |
+| **BR-10** | رفض انتقالات حالة الطلب غير الصالحة | ✅ مطبّق عبر `OrderStatus.canTransitionTo` ومختبر (`409 INVALID_STATUS_TRANSITION`) |
 | **BR-11** | أخطاء API موحدة وواضحة بدون Stack Traces | ✅ مطبّق عبر `GlobalExceptionHandler` (`ProblemDetail`) و`include-stacktrace: never` |
 | **BR-12** | Idempotency key لمنع تكرار الطلب (تحسين لاحق) | ⏭️ مؤجل لما بعد v1.0 |
