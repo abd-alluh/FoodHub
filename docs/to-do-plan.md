@@ -61,7 +61,7 @@
 | **D2** | نطاق v1.0 | **(أ) Customer E2E + Thin Owner Portal** / (ب) Customer فقط (v0.9) | **(أ)** | ⬜ لم يُحسم بعد |
 | **D3** | شكل النشر والـ Auth | **(أ) دومين واحد + Reverse Proxy + Session Cookies** / (ب) دومينان منفصلان + JWT | حسب منصة النشر المختارة | ⬜ لم يُحسم بعد |
 | **D4** | إدارة منيو المالك في v1.0 | **(أ) Toggle توفر فقط (أسرع)** / (ب) CRUD وجبات أساسي (إضافة/تعديل/توفر) | **(أ)** للسرعة أو **(ب)** لو الوقت يسمح | ⬜ لم يُحسم بعد |
-| **D5** | لغة الواجهة | **(أ) توحيدها English** / (ب) توحيدها Arabic RTL / (ج) ثنائية اللغة | **(أ)** أو **(ب)** في v1.0 لتجنب الخلط | ⬜ لم يُحسم بعد |
+| **D5** | لغة الواجهة | **(أ) توحيدها English** / (ب) توحيدها Arabic RTL / (ج) ثنائية اللغة | **(أ)** أو **(ب)** في v1.0 لتجنب الخلط | ✅ **تم الحسم (2026-12-26):** توحيد واجهة v1.0 إلى English متطابقة مع `<html lang="en">` و`ux/DESIGN.md` |
 
 ---
 
@@ -80,19 +80,18 @@
   - [x] إضافة **Flyway** (`spring-boot-starter-flyway` + `flyway-database-postgresql`) في `foodhub/pom.xml` وكتابة `V1__init_schema.sql` لكل الجداول والفهارس.
   - [x] تغيير `spring.jpa.hibernate.ddl-auto` إلى `validate` وتفعيل `open-in-view: false`.
   - [x] إصلاح `database/seed.sql` وإنشاء `db/dev-seed/R__dev_seed.sql` كامل (8 مطاعم / 64 وجبة / 16 مكوّن ناقص) مفصول لوضع التطوير فقط (لا يعمل تلقائيًا في الإنتاج)، والتحقق منه على قاعدة فاضية (dev وprod) وقاعدة `foodhub` الحية.
-- [ ] **الإعدادات والـ API الأساسي:**
-  - [x] نقل `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` إلى Environment Variables في `application.yaml` مع `.env.example` (متبقّي ربط `CORS_ALLOWED_ORIGINS` عند توحيد CORS).
-  - [ ] إزالة `@CrossOrigin` المكرر واستبداله بـ `WebMvcConfigurer` / Spring Security CORS المركزي.
-  - [ ] إزالة `http://localhost:8080` الثابت من Angular (`restaurants.service.ts`, `health.component.ts`) واستخدام `apiBaseUrl` + Angular Dev Proxy (`/api`).
-  - [ ] إضافة `GET /api/restaurants/{id}` وإرجاع `404` عند طلب مطعم أو منيو لمطعم غير موجود، وإرجاع DTO بدل Entity `Restaurant`.
-  - [ ] إضافة `@RestControllerAdvice` موحد يرجّع `ProblemDetail` (`400`, `401`, `403`, `404`, `409`, `422`).
-  - [ ] جعل الـ Health Check صادقًا (فحص اتصال DB عبر Spring Boot Actuator `/actuator/health` أو فحص فعلي للـ DataSource بدون تسريب تفاصيل حساسة).
-- [ ] **إصلاحات الواجهة والاختبارات الأولية:**
-  - [ ] إصلاح اختبار `foodAngular/src/app/app.spec.ts` ليختبر سلوك التطبيق الفعلي.
-  - [ ] تعديل `RestaurantMenuComponent` لاستخدام `GET /api/restaurants/{id}` و`paramMap` التفاعلي بدل `snapshot`.
-  - [ ] إضافة صفحة ومسار `**` (404) في `app.routes.ts`.
-  - [ ] توحيد لغة الواجهة (حسب قرار `D5`)، وإصلاح `focus-visible` لحقل البحث، واشتقاق `cuisines` ديناميكيًا أو توحيدها.
-  - [ ] تحديث النص الترحيبي مؤقتًا أو إكمال المرحلة 3 قبل أي نشر عام.
+- [x] **الإعدادات والـ API الأساسي:**
+  - [x] نقل `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `CORS_ALLOWED_ORIGINS` إلى Environment Variables في `application.yaml` مع `.env.example`.
+  - [x] إزالة `@CrossOrigin` المكرر واستبداله بـ `CorsConfig` (`WebMvcConfigurer`) المركزي.
+  - [x] إزالة `http://localhost:8080` الثابت من Angular (`restaurants.service.ts`, `health.component.ts`) واستخدام `API_BASE_URL` (`/api`) + Angular Dev Proxy (`proxy.conf.json`).
+  - [x] إضافة `GET /api/restaurants/{id}` وإرجاع `404` عند طلب مطعم أو منيو لمطعم غير موجود، وإرجاع `RestaurantResponse` DTO بدل Entity `Restaurant`.
+  - [x] إضافة `GlobalExceptionHandler` (`@RestControllerAdvice`) موحد يرجّع `ProblemDetail` (`400`, `404`, `409`, `500`) مع `server.error.include-stacktrace: never`.
+  - [x] جعل `/api/health` صادقًا بفحص اتصال PostgreSQL فعليًا (`200 UP` أو `503 DOWN` بدون تسريب تفاصيل حساسة).
+- [x] **إصلاحات الواجهة والاختبارات الأولية:**
+  - [x] إصلاح `foodAngular/src/app/app.spec.ts` وإضافة اختبارات `restaurants.component.spec.ts` و`restaurant-menu.component.spec.ts` (6/6 خضراء) + 5 اختبارات MockMvc في Spring Boot.
+  - [x] تعديل `RestaurantMenuComponent` لاستخدام `GET /api/restaurants/{id}` و`paramMap` التفاعلي بدل `snapshot`، مع معالجة `404`.
+  - [x] إضافة `NotFoundComponent` ومسار `**` (404) في `app.routes.ts`، وضبط `app.routes.server.ts` على `RenderMode.Client`.
+  - [x] توحيد لغة الواجهة إلى English، وإصلاح `focus-within` لحقل البحث، واشتقاق `cuisines` ديناميكيًا، وتحديث نص الصفحة الرئيسية ليكون صادقًا مع المرحلة الحالية.
 
 **Definition of Done (المرحلة 1):** تشغيل نظيف على DB فاضية يُنشئ الـ Schema عبر Flyway ويزرع 8 مطاعم / 64 وجبة؛ `npm run build` و`npm test -- --watch=false` و`mvnw test` كلها خضراء؛ لا توجد أسرار في الريبو.
 
@@ -165,7 +164,7 @@
 ### المرحلة 5 — الجودة، SSR، الاختبارات وCI (Quality Gates)
 > **الهدف:** التأكد إن المشروع صلب عند البناء والتشغيل النظيف وعلى الموبايل والديسكتوب.
 
-- [ ] مراجعة `foodAngular/src/app/app.routes.server.ts`: جعل الصفحات الديناميكية (`restaurants`, `restaurants/:id/menu`, `cart`, `checkout`, `orders`, `owner/**`) تستخدم `RenderMode.Client` أو SSR بدون الاعتماد على DB وقت `ng build`.
+- [x] مراجعة `foodAngular/src/app/app.routes.server.ts`: جعل الصفحات الديناميكية تستخدم `RenderMode.Client` بدون الاعتماد على DB وقت `ng build` (أُنجزت مبكرًا ضمن المرحلة 1).
 - [ ] إعداد قاعدة اختبار معزولة في Spring (`Testcontainers` لـ PostgreSQL أو profile اختبار مخصص) حتى لا تمس الاختبارات قاعدة التطوير أبدًا.
 - [ ] كتابة اختبارات Angular أساسية للـ `CartService` و`RestaurantsComponent` و`Checkout`.
 - [ ] فحص Responsive + Keyboard Focus + Empty/Loading/Error states على `375px` و`1280px`.
@@ -211,4 +210,5 @@
 | 2026-12-25 | المراجعة الشاملة + مشاورة Astra & Sol | رصد الحالة الحية وتعارض PostgreSQL واختبار Angular المكسور، والاتفاق على خطة v1.0 وتوثيقها في `docs/` |
 | 2026-12-25 | المرحلة 1 — خطوة 1 (Git + Hygiene) | تهيئة Git monorepo في الجذر (وإزالة `foodAngular/.git` الافتراضي)، إضافة `.gitignore` جذري و`.env.example` و`README.md`، فصل كلمة مرور DB من `application.yaml`، وأول Commit نظيف |
 | 2026-12-25 | المرحلة 1 — خطوة 2 (Database + Flyway) | إضافة Flyway (`V1__init_schema.sql`) + `ddl-auto: validate` + `R__dev_seed.sql` (dev-only) + إصلاح `database/seed.sql` + `docker-compose.yml`؛ التحقق بنجاح على DB فاضية (dev/prod) وترقية `foodhub` الحية إلى 8 مطاعم / 64 وجبة |
-| — | المرحلة 1 (باقي الخطوات) | *التالي: خطوة 3 — CORS المركزي + Angular API proxy + `GET /api/restaurants/{id}` + `ProblemDetail` + Health حقيقي + إصلاح `app.spec.ts` وصفحة 404* |
+| 2026-12-26 | المرحلة 1 — خطوة 3 (إكمال المرحلة 1 بالكامل!) | CORS مركزي، `RestaurantResponse` DTO و`GET /api/restaurants/{id}`، `GlobalExceptionHandler` (`ProblemDetail`)، فحص DB حقيقي في `/api/health`، Angular Dev Proxy + `API_BASE_URL`، `paramMap` تفاعلي، صفحة 404، `RenderMode.Client`، توحيد اللغة الإنجليزية، 5 اختبارات MockMvc + 6 اختبارات Vitest خضراء |
+| — | المرحلة 2 (القادمة) | *التالي: حسم `D3` (Session Cookies vs JWT) وبدء Authentication & Ownership (Spring Security)* |

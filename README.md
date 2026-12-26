@@ -8,19 +8,20 @@ A full-stack food ordering web application built with **Angular**, **Spring Boot
 
 FoodHub is being built iteratively toward a **Real Shippable MVP (`v1.0`)** — neither a read-only demo nor an over-scoped enterprise platform.
 
-### Working Today (Sprint 1 — Browse & Reproducible Database)
-- **Public restaurant storefront (`/restaurants`):** search by restaurant or cuisine, cuisine filter chips, open/closed status badges, delivery fees in `EGP`, and loading/empty/error states.
-- **Restaurant menu page (`/restaurants/:id/menu`):** dynamic meal categories, ingredients list, closed-restaurant banner, computed availability badges, and out-of-stock ingredient notes.
-- **REST API (`foodhub`):** `GET /api/health`, `GET /api/restaurants`, and `GET /api/restaurants/{restaurantId}/menu`.
+### Working Today (Phase 1 Complete — Foundation & Browse)
+- **Public restaurant storefront (`/restaurants`):** search by restaurant or cuisine, dynamic cuisine filter chips, open/closed status badges, delivery fees in `EGP`, keyboard-accessible focus states, and loading/empty/error states.
+- **Restaurant menu page (`/restaurants/:id/menu`):** reactive route parameters, `GET /api/restaurants/{id}` + `/menu` loading, dynamic meal categories, ingredients list, closed-restaurant banner, unified English availability badges, and out-of-stock ingredient notes.
+- **404 fallback page (`**`):** clean not-found view with navigation back to `/restaurants`.
+- **REST API (`foodhub`):** `GET /api/health` (live PostgreSQL connectivity check), `GET /api/restaurants`, `GET /api/restaurants/{id}`, `GET /api/restaurants/{id}/menu`, centralized env-driven CORS (`CORS_ALLOWED_ORIGINS`), and global RFC 9457 `ProblemDetail` error handling.
 - **Database migrations & dev seed:** **Flyway** (`V1__init_schema.sql`) + Hibernate `ddl-auto: validate` + separated dev-only repeatable seed (`8` restaurants / `64` meals) + `docker-compose.yml` for PostgreSQL 19.
+- **Tests:** 5 Spring Boot MockMvc integration tests + 6 Angular Vitest unit tests, all passing.
 - **Design system & UX prototype (`ux/`):** WCAG AA color/typography tokens (`ux/DESIGN.md`) and full interactive MVP prototype (`ux/index.html`).
 
-### Planned for `v1.0` (In Progress — see [docs/to-do-plan.md](docs/to-do-plan.md))
-- Remaining Phase 1 cleanup: centralized CORS, Angular API proxy/config, `GET /api/restaurants/{id}`, global `ProblemDetail` error handling, real DB-backed health check, 404 route, and fixed Angular tests.
-- **Authentication & Authorization** (`Spring Security`, `CUSTOMER` / `OWNER` roles, server-side ownership checks).
-- **Customer End-to-End Ordering:** single-restaurant cart (`1..20` qty), delivery addresses, atomic `POST /api/orders` with server-side `BigDecimal` pricing & order-item snapshots, and **My Orders** tracking.
-- **Thin Owner Portal:** incoming order queue with strict status transitions (`PLACED → ACCEPTED → PREPARING → READY` or `PLACED → REJECTED`) and meal availability toggle.
-- Isolated backend test database, responsive QA, CI workflow, and live deployment.
+### Planned for `v1.0` (Next Phases — see [docs/to-do-plan.md](docs/to-do-plan.md))
+- **Phase 2 — Authentication & Authorization:** `Spring Security`, `CUSTOMER` / `OWNER` roles, server-side ownership checks (`401`/`403`).
+- **Phase 3 — Customer End-to-End Ordering:** single-restaurant cart (`1..20` qty), delivery addresses, atomic `POST /api/orders` with server-side `BigDecimal` pricing & order-item snapshots, and **My Orders** tracking.
+- **Phase 4 — Thin Owner Portal:** incoming order queue with strict status transitions (`PLACED → ACCEPTED → PREPARING → READY` or `PLACED → REJECTED`) and meal availability control.
+- **Phase 5–6 — Quality Gates & Deploy:** isolated backend test DB, responsive QA, GitHub Actions CI, Dockerfiles, and live deployment.
 
 ### Deliberately Deferred (`v1.1` / `v2.0`)
 - Online payment gateways, refunds, and tax invoicing.
@@ -123,7 +124,7 @@ Store local values in `.env` (git-ignored) or export them in your shell / deploy
 | `DB_USERNAME` | Yes (prod) | `postgres` | PostgreSQL database username |
 | `DB_PASSWORD` | Yes | *(empty)* | PostgreSQL database password |
 | `FLYWAY_LOCATIONS` | No | `classpath:db/migration` | Flyway migration locations. Add `,classpath:db/dev-seed` in local dev only; keep default in production |
-| `CORS_ALLOWED_ORIGINS` | Planned (Phase 1) | `http://localhost:4200` | Comma-separated allowed frontend origins |
+| `CORS_ALLOWED_ORIGINS` | No | `http://localhost:4200` | Comma-separated allowed frontend origins for `/api/**` |
 
 ---
 
@@ -142,7 +143,7 @@ npm test -- --watch=false
 npm run build
 ```
 
-> **Current status note (2026-12-25):** `npm run build` passes cleanly. `foodAngular/src/app/app.spec.ts` currently fails on the old starter template title assertion and is scheduled to be fixed in Phase 1 along with isolated backend integration tests (see [docs/what-is-done.md](docs/what-is-done.md)).
+> **Current status note (2026-12-26):** All 5 Spring Boot MockMvc tests (`.\mvnw.cmd test`), all 6 Angular Vitest unit tests (`npm test -- --watch=false`), and the Angular production build (`npm run build`) pass. Angular dev server proxies `/api` to `http://localhost:8080` via `foodAngular/proxy.conf.json`.
 
 ---
 

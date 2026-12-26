@@ -1,6 +1,6 @@
 # FoodHub — What Is Done (الموقف الحالي وسجل التقدم)
 
-> **آخر تحديث:** 2026-12-25  
+> **آخر تحديث:** 2026-12-26  
 > **الهدف من الملف:** سجل حيّ وموثّق لكل اللي اتعمل في مشروع FoodHub حتى الآن، الحالة الفعلية وقت الفحص، والعيوب أو الفجوات المرصودة قبل الانتقال للخطوات الجاية.  
 > **الخطة وقائمة المهام:** راجع [to-do-plan.md](./to-do-plan.md).
 
@@ -13,8 +13,8 @@
 
 | المحور | التقدم التقريبي | الحالة الحالية |
 |---|---|---|
-| **Sprint 0 — التأسيس والبيئة** | ~85% | Git monorepo + `.gitignore` + `README.md` + `.env.example` + **Flyway (`V1__init_schema.sql`) + `ddl-auto: validate` + Dev Seed كامل (8 مطاعم / 64 وجبة) + `docker-compose.yml`** تمّوا وتم التحقق منهم؛ متبقّي CORS المركزي، Angular API proxy، Health حقيقي، و`ProblemDetail` |
-| **Sprint 1 — التصفّح والمنيو** | ~85% | شاشات المطاعم والمنيو شغالة ومتصلة بالـ API مع حالات Loading/Error/Empty وحالة المطعم المغلق والمكوّن الناقص؛ فاضل إصلاحات صغيرة في الـ API/Routes والاختبارات |
+| **Sprint 0 — التأسيس والبيئة** | 100% ✅ | Git monorepo + `.gitignore` + `README.md` + `.env.example` + Flyway (`V1__init_schema.sql`) + `ddl-auto: validate` + Dev Seed + `docker-compose.yml` + CORS المركزي + Angular Proxy + `ProblemDetail` + Health يفحص DB |
+| **Sprint 1 — التصفّح والمنيو** | 100% ✅ | شاشات المطاعم والمنيو + `GET /api/restaurants/{id}` + `404` حقيقي + `paramMap` تفاعلي + فلاتر cuisines ديناميكية + صفحة 404 + توحيد اللغة + 5 اختبارات Spring + 6 اختبارات Angular خضراء |
 | **Sprint 2 — الهوية والصلاحيات (Auth)** | 0% | `spring-boot-starter-security` غير مضاف أصلًا في `pom.xml` |
 | **Sprint 3 — السلة والطلب الكاش (Checkout & Orders)** | 0% | غير مبني لا في الباك إند ولا في الفرونت إند (رغم إن النص في الصفحة الرئيسية بيعد بيه) |
 | **Sprint 4 — بوابة صاحب المطعم (Owner Portal)** | 0% | التصميم جاهز في `ux/` فقط؛ مفيش API أو شاشات في Angular |
@@ -71,51 +71,48 @@
 - [x] إنشاء `.env.example` وفصل كلمة مرور PostgreSQL خارج `application.yaml` إلى ملفات محلية متجاهلة (`.env` و`application-local.yaml`).
 - [x] إنشاء `README.md` جذري صادق يوثّق الحالة الحالية، خارطة `v1.0`، التشغيل المحلي، متغيرات البيئة، وأوامر الاختبار.
 
+- [x] **إكمال المرحلة 1 (2026-12-26):**
+  - [x] `CorsConfig.java` مركزي من `CORS_ALLOWED_ORIGINS` وحذف `@CrossOrigin` المكرر.
+  - [x] `RestaurantResponse` DTO + `GET /api/restaurants/{id}` + `404` للمطاعم غير الموجودة.
+  - [x] `GlobalExceptionHandler.java` (`@RestControllerAdvice` + RFC 9457 `ProblemDetail`) + `server.error.include-stacktrace: never`.
+  - [x] `HealthController.java` يفحص اتصال PostgreSQL فعليًا (`200 UP` / `503 DOWN`).
+  - [x] `proxy.conf.json` + `API_BASE_URL` في Angular + `RenderMode.Client` + `NotFoundComponent` (`**`) + `paramMap` تفاعلي + `cuisines` ديناميكية + `focus-within` لحقل البحث + توحيد اللغة الإنجليزية.
+  - [x] 5 اختبارات MockMvc في Spring Boot + 6 اختبارات Vitest في Angular — كلها خضراء.
+
 ---
 
-## 4. نتائج الفحص الحيّ الأخير (2026-12-25)
+## 4. نتائج الفحص الحيّ الأخير (2026-12-26)
 
 ### ما تم التحقق منه فعليًا
 | الفحص | النتيجة المرصودة | الحالة |
 |---|---|---|
-| فحص Git في جذر `FoodHub` | `fatal: not a git repository` | ❌ غير مهيأ |
-| بناء Angular (`npm run build`) | نجح (`exit 0`) — الحزمة الأولية `316.06 kB`، وعمل prerender لمسارين | ✅ ناجح |
-| اختبارات Angular (`npm test -- --watch=false`) | فشل (`exit 1`) — 1 ناجح و1 فاشل في `app.spec.ts:22` (يبحث عن `Hello, foodAngular`) | ❌ فاشل |
-| المنافذ والخدمات الحية (`4200`, `8080`, `5432`) | الثلاثة شغالين: `4200` يرجع `HTTP 200`، `8080` يرد، `5432` يعمل عليه PostgreSQL الخدمة القديمة | ⚠️ تعارض DB |
-| حالة `database/data` (`pg_ctl status`) | `pg_ctl: no server running` (`exit 3`) | ❌ متوقفة |
-| بيانات الـ API الحية (`GET /api/restaurants` و`/1/menu`) | يرجع **3 مطاعم و3 وجبات فقط** (من القاعدة القديمة، مش نسخة المشروع) | ⚠️ بيانات قديمة |
+| Git Monorepo (جذر `FoodHub`) | مهيأ على `main` + فروع نظيفة للمرحلة 1 بدون أسرار أو ملفات DB | ✅ ناجح |
+| Flyway + `ddl-auto: validate` | نجح على DB فاضية (`dev`: 8 مطاعم/64 وجبة، `prod`: 0 مطاعم) وعلى `foodhub` الحية | ✅ ناجح |
+| اختبارات Spring Boot (`mvnw test`) | `5/5` اختبارات MockMvc ناجحة (`health`, `restaurants`, `menu`, `404/400 ProblemDetail`, `CORS`) | ✅ ناجح |
+| اختبارات Angular (`npm test -- --watch=false`) | `3` ملفات / `6/6` اختبارات Vitest ناجحة | ✅ ناجح |
+| بناء Angular (`npm run build`) | نجح (`exit 0`, `317.98 kB` initial, `Prerendered 0 static routes`) | ✅ ناجح |
+| الـ API الحي (`http://localhost:8080`) | `/api/health` (`200`, `database: UP`), `/api/restaurants/1` (`200`), `/999999` و`/999999/menu` (`404 ProblemDetail`), `/abc` (`400 ProblemDetail`) | ✅ ناجح |
 
-### ما لم يُتحقّق منه في جلسة الفحص الأخيرة
-- `mvnw.cmd test`: لم يُشغّل لوجود الباك إند شغال بالفعل على `8080` (ومحاولة compile داخل sandbox توقفت عند lock ملفات `.m2`).
-- مراجعة بصرية بلقطات شاشة (Desktop `1280px` / Mobile `375px`) للواجهة الحية.
+### ما لم يُتحقّق منه بعد
+- تشغيل `docker compose up -d` عمليًا (لعدم تثبيت Docker على الجهاز الحالي).
+- مراجعة بصرية بلقطات شاشة (Desktop `1280px` / Mobile `375px`) بعد إعادة تشغيل `ng serve` بملف `proxy.conf.json`.
 
 ---
 
-## 5. قائمة العيوب والفجوات المرصودة (Must Fix / Tech Debt)
+## 5. قائمة العيوب والفجوات المرصودة (المتبقي بعد المرحلة 1)
 
-### أولوية حرجة (تمنع الرفع أو تكسر التشغيل النظيف)
-1. ~~**لا يوجد Git Repo ولا `.gitignore` جذري ولا `README.md` جذري:**~~ ✅ **تم الحل (2026-12-25).**
-2. ~~**تعارض نسختين PostgreSQL على المنفذ `5432`:**~~ ✅ **تم الحل (2026-12-25):** الـ Schema والـ Seed بقوا مُدارين بالكامل بـ Flyway، وقاعدة `foodhub` الحية على `5432` فيها الآن كل الـ 8 مطاعم والـ 64 وجبة ومتوافقة مع `ddl-auto: validate`.
-3. ~~**`database/seed.sql` غير مكتمل على قاعدة جديدة:**~~ ✅ **تم الحل (2026-12-25):** تم إكماله بالـ 8 مطاعم، بالإضافة لـ `R__dev_seed.sql` التلقائي في التطوير.
-4. **إعدادات التطوير لسه محتاجة استكمال:**
-   - ✅ تم نقل كلمة مرور DB لـ `.env` واستبدال `ddl-auto: update` بـ Flyway + `ddl-auto: validate`.
-   - عنوان `http://localhost:8080` ما زال مكتوبًا ثابتًا في `restaurants.service.ts` و`health.component.ts`.
-   - `@CrossOrigin(origins = "http://localhost:4200")` ما زال مكررًا يدويًا على الـ controllers.
-5. **غياب التدفق الأساسي للمنتج:** لا يوجد Auth/Spring Security ولا Cart ولا Checkout ولا Orders ولا Owner Portal، بينما نص الصفحة الرئيسية يعد العميل بالسلة والدفع عند الاستلام.
+### ✅ تم إغلاقه بالكامل في المرحلة 1 (2026-12-25 → 2026-12-26)
+- Git Monorepo + `.gitignore` + `.env.example` + `README.md` وفصل أسرار DB.
+- Flyway (`V1__init_schema.sql`) + `ddl-auto: validate` + Dev Seed كامل (8 مطاعم / 64 وجبة) + `docker-compose.yml`.
+- `CorsConfig` المركزي + `API_BASE_URL` + `proxy.conf.json` + `RenderMode.Client`.
+- `RestaurantResponse` DTO + `GET /api/restaurants/{id}` + `404` حقيقي + `GlobalExceptionHandler` (`ProblemDetail`) + `HealthController` يفحص DB.
+- إصلاح وتوسيع اختبارات Angular (`6/6`) وSpring Boot (`5/5`) + `NotFoundComponent` (`**`) + `paramMap` التفاعلي + توحيد اللغة + `focus-within` لحقل البحث + تعديل نص الصفحة الرئيسية ليعكس الوضع الحالي بصدق.
 
-### أولوية عالية (عيوب جودة وثقة ومخاطر نشر)
-6. **اختبارات مكسورة أو شبه معدومة:** `app.spec.ts` مكسور، و`FoodhubApplicationTests.java` فيه `contextLoads()` فاضي بيشتغل على قاعدة التطوير مش قاعدة اختبار معزولة.
-7. **إعداد Angular SSR Prerender (`app.routes.server.ts`):** `RenderMode.Prerender` محطوط على `**` — خطر عند النشر إذا اعتمد البناء على API غير متاح وقت الـ build.
-8. **عدم وجود Global Error Handler:** مفيش `@RestControllerAdvice` يرجّع عقد أخطاء موحد (`400/401/403/404/409/422` حسب BR-11).
-9. **Health Endpoint غير صادق:** `HealthController.java` يرجع `{"status":"UP"}` دائمًا بدون فحص اتصال PostgreSQL.
-
-### أولوية متوسطة (تحسينات API وUX)
-10. **جلب غير فعّال للمطعم في صفحة المنيو:** `RestaurantMenuComponent.loadMenu()` ينادي `getAll()` بدل `GET /api/restaurants/{id}` (الـ endpoint ده غير موجود لسه).
-11. **`GET /api/restaurants/{id}/menu` يرجع `200 []` لو المطعم غير موجود** بدل `404 Not Found`.
-12. **`RestaurantController` يرجع كيان `Restaurant` مباشرة** بدل DTO، وفيه عدم اتساق بسيط في التنسيق.
-13. **`route.snapshot.paramMap` غير تفاعلي** في `RestaurantMenuComponent` (لو المستخدم انتقل بين مطعمين مباشرة لن يُعاد التحميل).
-14. **لا يوجد مسار `**` (404)** في `app.routes.ts`.
-15. **خلط لغوي وإمكانية وصول (A11y):** `<html lang="en">` وواجهة إنجليزي بينما شارات توفر الوجبة بالعربي؛ وقائمة `cuisines` في `RestaurantsComponent` مكتوبة ثابتة؛ و`.search-field input` في `restaurants.component.css` يزيل `outline: 0`.
+### ⬜ المتبقي لـ `v1.0` (المراحل 2 إلى 6)
+1. **غياب الهوية والصلاحيات (المرحلة 2):** إضافة `spring-boot-starter-security` وجدول `users` (`CUSTOMER` / `OWNER`) وملكية المطاعم (`BR-09`).
+2. **غياب التدفق الأساسي للطلب الكاش (المرحلة 3):** السلة لمطعم واحد (`BR-01`)، العناوين، `POST /api/orders` داخل `@Transactional` بحساب السيرفر والـ Snapshot (`BR-02..BR-08`)، وشاشة **My Orders**.
+3. **غياب بوابة صاحب المطعم الرفيعة (المرحلة 4):** عرض الطلبات الواردة، State Machine صارمة (`BR-10`)، والتحكم في توفر الوجبات.
+4. **عزل قاعدة الاختبار وCI والنشر (المراحل 5–6):** قاعدة اختبار معزولة في Spring، فحص بصري Responsive، GitHub Actions CI، Dockerfiles، وDeploy حيّ.
 
 ---
 
@@ -133,5 +130,5 @@
 | **BR-08** | إنشاء الطلب وعناصره في Transaction واحدة | ⬜ لم يبدأ |
 | **BR-09** | العميل يرى طلباته فقط؛ المالك يدير مطعمه فقط | ⬜ لم يبدأ |
 | **BR-10** | رفض انتقالات حالة الطلب غير الصالحة | ⬜ لم يبدأ |
-| **BR-11** | أخطاء API موحدة وواضحة بدون Stack Traces | ⬜ لم يبدأ |
+| **BR-11** | أخطاء API موحدة وواضحة بدون Stack Traces | ✅ مطبّق عبر `GlobalExceptionHandler` (`ProblemDetail`) و`include-stacktrace: never` |
 | **BR-12** | Idempotency key لمنع تكرار الطلب (تحسين لاحق) | ⏭️ مؤجل لما بعد v1.0 |

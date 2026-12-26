@@ -64,6 +64,12 @@
   box-shadow: 0 8px 24px rgb(28 25 23 / 6%);
 }
 
+.search-box:focus-within {
+  border-color: var(--color-brand);
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
 .search-field {
   display: flex;
   min-width: 0;

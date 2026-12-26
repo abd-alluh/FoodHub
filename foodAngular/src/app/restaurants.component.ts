@@ -34,7 +34,7 @@ import { RestaurantsService } from './restaurants.service';
             <p class="eyebrow">FoodHub delivery</p>
             <h1 id="page-title">Order fresh meals, delivered fast.</h1>
             <p class="lead">
-              Browse local favorites, build one restaurant cart, and pay cash when your order arrives.
+              Browse local kitchens, explore live menus, and check dish availability in real time.
             </p>
           </div>
 
@@ -67,7 +67,7 @@ import { RestaurantsService } from './restaurants.service';
 
         <section class="browse-section" aria-label="Browse restaurants">
           <div class="filter-row" aria-label="Cuisine filters">
-            @for (cuisine of cuisines; track cuisine) {
+            @for (cuisine of cuisines(); track cuisine) {
               <button
                 class="filter-chip"
                 type="button"
@@ -192,7 +192,10 @@ export class RestaurantsComponent implements OnInit {
   readonly searchText = signal('');
   readonly appliedSearch = signal('');
   readonly selectedCuisine = signal('All');
-  readonly cuisines = ['All', 'Pizza', 'Grilled', 'Egyptian', 'Burgers', 'Asian'];
+  readonly cuisines = computed(() => [
+    'All',
+    ...new Set(this.restaurants().map((restaurant) => restaurant.cuisine)),
+  ]);
   readonly skeletonCards = [1, 2, 3];
   readonly hasActiveFilters = computed(
     () => Boolean(this.appliedSearch()) || this.selectedCuisine() !== 'All',

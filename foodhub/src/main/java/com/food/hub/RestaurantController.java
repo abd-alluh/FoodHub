@@ -2,14 +2,13 @@ package com.food.hub;
 
 import java.util.List;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@CrossOrigin(origins = "http://localhost:4200")
 @RestController
 @RequestMapping("/api/restaurants")
 public class RestaurantController {
@@ -26,14 +25,30 @@ public class RestaurantController {
     }
 
     @GetMapping
-    public List<Restaurant> getAllRestaurants() {
-        return restaurantRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<RestaurantResponse> getAllRestaurants() {
+        return restaurantRepository.findAll(Sort.by(Sort.Direction.ASC, "id"))
+            .stream()
+            .map(RestaurantResponse::from)
+            .toList();
+    }
+
+    @GetMapping("/{restaurantId}")
+    @Transactional(readOnly = true)
+    public RestaurantResponse getRestaurantById(@PathVariable Long restaurantId) {
+        Restaurant restaurant = restaurantRepository.findById(restaurantId)
+            .orElseThrow(() -> new ResourceNotFoundException("Restaurant " + restaurantId + " was not found."));
+        return RestaurantResponse.from(restaurant);
     }
 
     @GetMapping("/{restaurantId}/menu")
     @Transactional(readOnly = true)
     public List<MenuItemResponse> getRestaurantMenu(@PathVariable Long restaurantId) {
-        return menuItemRepository.findByRestaurant_Id(restaurantId)
+        if (!restaurantRepository.existsById(restaurantId)) {
+            throw new ResourceNotFoundException("Restaurant " + restaurantId + " was not found.");
+        }
+
+        return menuItemRepository.findByRestaurant_IdOrderByIdAsc(restaurantId)
             .stream()
             .map(item -> new MenuItemResponse(
                 item.getId(),

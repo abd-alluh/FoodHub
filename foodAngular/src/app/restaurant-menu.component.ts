@@ -1,10 +1,17 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { Subject, catchError, combineLatest, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { MenuItem } from './menu-item';
 import { Restaurant } from './restaurant';
 import { RestaurantsService } from './restaurants.service';
+
+type MenuLoadResult =
+  | { kind: 'ok'; restaurant: Restaurant; menuItems: MenuItem[] }
+  | { kind: 'not-found' }
+  | { kind: 'error' };
 
 @Component({
   selector: 'app-restaurant-menu',
@@ -135,7 +142,7 @@ import { RestaurantsService } from './restaurants.service';
                         [class.is-pending]="!currentRestaurant.open"
                       >
                         <span class="status-dot" aria-hidden="true"></span>
-                        {{ !currentRestaurant.open ? 'في انتظار فتح المطعم' : item.available ? 'جاهز للطلب' : 'غير متاح حاليًا' }}
+                        {{ !currentRestaurant.open ? 'Waiting for restaurant to open' : item.available ? 'Available' : 'Unavailable' }}
                       </span>
                     </div>
 
@@ -144,7 +151,7 @@ import { RestaurantsService } from './restaurants.service';
                         <span>Ingredients</span>
                         <p>{{ item.ingredients.join(' · ') }}</p>
                         @if (currentRestaurant.open && !item.available && item.outOfStockIngredients.length) {
-                          <p class="out-of-stock-note">خارج المخزون: {{ item.outOfStockIngredients.join('، ') }}</p>
+                          <p class="out-of-stock-note">Out of stock: {{ item.outOfStockIngredients.join(', ') }}</p>
                         }
                       </div>
                       <span class="meal-price">{{ item.price | currency: 'EGP' }}</span>
@@ -169,6 +176,8 @@ import { RestaurantsService } from './restaurants.service';
 export class RestaurantMenuComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly restaurantsService = inject(RestaurantsService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly reload$ = new Subject<void>();
 
   readonly restaurant = signal<Restaurant | null>(null);
   readonly menuItems = signal<MenuItem[]>([]);
@@ -186,36 +195,59 @@ export class RestaurantMenuComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.loadMenu();
+    combineLatest([this.route.paramMap, this.reload$.pipe(startWith(undefined))])
+      .pipe(
+        switchMap(([params]) => {
+          const restaurantId = Number(params.get('id'));
+          this.loading.set(true);
+          this.error.set(false);
+
+          if (!Number.isInteger(restaurantId) || restaurantId < 1) {
+            return of<MenuLoadResult>({ kind: 'not-found' });
+          }
+
+          return forkJoin({
+            restaurant: this.restaurantsService.getById(restaurantId),
+            menuItems: this.restaurantsService.getMenu(restaurantId),
+          }).pipe(
+            map<
+              { restaurant: Restaurant; menuItems: MenuItem[] },
+              MenuLoadResult
+            >(({ restaurant, menuItems }) => ({
+              kind: 'ok',
+              restaurant,
+              menuItems,
+            })),
+            catchError((err: unknown) => {
+              if (err instanceof HttpErrorResponse && err.status === 404) {
+                return of<MenuLoadResult>({ kind: 'not-found' });
+              }
+              return of<MenuLoadResult>({ kind: 'error' });
+            }),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((result) => {
+        if (result.kind === 'ok') {
+          this.restaurant.set(result.restaurant);
+          this.menuItems.set(result.menuItems);
+          this.selectedCategory.set('All');
+          this.error.set(false);
+        } else if (result.kind === 'not-found') {
+          this.restaurant.set(null);
+          this.menuItems.set([]);
+          this.error.set(false);
+        } else {
+          this.restaurant.set(null);
+          this.menuItems.set([]);
+          this.error.set(true);
+        }
+        this.loading.set(false);
+      });
   }
 
   loadMenu(): void {
-    const restaurantId = Number(this.route.snapshot.paramMap.get('id'));
-
-    this.loading.set(true);
-    this.error.set(false);
-
-    if (!Number.isInteger(restaurantId) || restaurantId < 1) {
-      this.restaurant.set(null);
-      this.menuItems.set([]);
-      this.loading.set(false);
-      return;
-    }
-
-    forkJoin({
-      restaurants: this.restaurantsService.getAll(),
-      menuItems: this.restaurantsService.getMenu(restaurantId),
-    }).subscribe({
-      next: ({ restaurants, menuItems }) => {
-        this.restaurant.set(restaurants.find((item) => item.id === restaurantId) ?? null);
-        this.menuItems.set(menuItems);
-        this.selectedCategory.set('All');
-        this.loading.set(false);
-      },
-      error: () => {
-        this.error.set(true);
-        this.loading.set(false);
-      },
-    });
+    this.reload$.next();
   }
 }
