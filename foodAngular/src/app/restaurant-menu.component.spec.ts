@@ -1,4 +1,4 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
@@ -56,6 +56,7 @@ describe('RestaurantMenuComponent', () => {
       imports: [RestaurantMenuComponent],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
         { provide: ActivatedRoute, useValue: { paramMap: paramMap$.asObservable() } },
         { provide: RestaurantsService, useValue: serviceStub },
       ],
@@ -93,6 +94,7 @@ describe('RestaurantMenuComponent', () => {
       imports: [RestaurantMenuComponent],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
         { provide: ActivatedRoute, useValue: { paramMap: paramMap$.asObservable() } },
         { provide: RestaurantsService, useValue: serviceStub },
       ],

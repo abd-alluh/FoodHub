@@ -1,5 +1,7 @@
 @import './app/restaurants.component.css';
 @import './app/restaurant-menu.component.css';
+@import './app/features/auth/auth.css';
+@import './app/features/owner/owner-portal.css';
 
 :root {
   color-scheme: light;
@@ -98,6 +100,7 @@ body {
   display: flex;
   align-self: stretch;
   align-items: center;
+  gap: 6px;
 }
 
 .nav-link {
@@ -112,19 +115,58 @@ body {
   text-decoration: none;
 }
 
-.nav-link[aria-current='page'] {
+.nav-link[aria-current='page'],
+.nav-link.is-current {
   background: var(--color-brand-tint);
   color: var(--color-brand-tint-ink);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline-start: auto;
 }
 
 .delivery-note {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-inline-start: auto;
   color: var(--color-ink-secondary);
   font-size: 13px;
   font-weight: 600;
+}
+
+.account-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-bg-subtle);
+  font-size: 13px;
+}
+
+.account-name {
+  color: var(--color-ink-primary);
+  font-weight: 600;
+}
+
+.account-role {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-brand-tint);
+  color: var(--color-brand-tint-ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.topbar-btn {
+  min-height: 40px;
+  padding: 0 14px;
+  text-decoration: none;
 }
 
 .delivery-dot {

@@ -59,7 +59,7 @@
 |---|---|---|---|---|
 | **D1** | تشغيل PostgreSQL محليًا | **(أ) Docker Compose + Flyway** / (ب) Postgres محلي + Flyway | **(أ)** لو Docker شغال على جهازك | ✅ **تم الحسم (2026-12-25):** Flyway + `ddl-auto: validate` على Postgres 19 المحلي (لعدم تثبيت Docker حاليًا) + `docker-compose.yml` جاهز لأي جهاز فيه Docker |
 | **D2** | نطاق v1.0 | **(أ) Customer E2E + Thin Owner Portal** / (ب) Customer فقط (v0.9) | **(أ)** | ⬜ لم يُحسم بعد |
-| **D3** | شكل النشر والـ Auth | **(أ) دومين واحد + Reverse Proxy + Session Cookies** / (ب) دومينان منفصلان + JWT | حسب منصة النشر المختارة | ⬜ لم يُحسم بعد |
+| **D3** | شكل النشر والـ Auth | **(أ) دومين واحد + Reverse Proxy + Session Cookies** / (ب) دومينان منفصلان + JWT | حسب منصة النشر المختارة | ✅ **تم الحسم (2026-12-26):** **JWT Bearer Token** (`HS256` عبر `spring-boot-starter-oauth2-resource-server`) + Angular `authInterceptor` |
 | **D4** | إدارة منيو المالك في v1.0 | **(أ) Toggle توفر فقط (أسرع)** / (ب) CRUD وجبات أساسي (إضافة/تعديل/توفر) | **(أ)** للسرعة أو **(ب)** لو الوقت يسمح | ⬜ لم يُحسم بعد |
 | **D5** | لغة الواجهة | **(أ) توحيدها English** / (ب) توحيدها Arabic RTL / (ج) ثنائية اللغة | **(أ)** أو **(ب)** في v1.0 لتجنب الخلط | ✅ **تم الحسم (2026-12-26):** توحيد واجهة v1.0 إلى English متطابقة مع `<html lang="en">` و`ux/DESIGN.md` |
 
@@ -97,20 +97,20 @@
 
 ---
 
-### المرحلة 2 — الهوية والصلاحيات (Authentication & Ownership)
+### المرحلة 2 — الهوية والصلاحيات (Authentication & Ownership) ✅
 > **الهدف:** فصل حقيقي بين العميل وصاحب المطعم على السيرفر (BR-09).
 
-- [ ] إضافة `spring-boot-starter-security` في `foodhub/pom.xml`.
-- [ ] Flyway Migration `V2__users_and_ownership.sql`:
-  - [ ] جدول `users` (`id`, `full_name`, `email` UNIQUE, `password_hash`, `role` `CUSTOMER`/`OWNER`, `created_at`).
-  - [ ] ربط كل مطعم بمالكه (`owner_id` FK على `restaurants`).
-- [ ] تطبيق Register/Login/Logout/Me Endpoints (`POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`) حسب آلية القرار `D3` (Session Cookies + CSRF أو JWT) مع `BCryptPasswordEncoder`.
-- [ ] تطبيق سياسة الصلاحيات في Spring Security:
-  - [ ] المسارات العامة: `GET /api/restaurants/**`, `GET /api/health`, `/api/auth/**`.
-  - [ ] مسارات العميل (`/api/orders/**`, `/api/addresses/**`): تتطلب تسجيل دخول + تحقق ملكية `userId`.
-  - [ ] مسارات المالك (`/api/owner/**`): تتطلب دور `OWNER` + تحقق ملكية `restaurant.ownerId == currentUser.id` على السيرفر في كل عملية.
-- [ ] في Angular (`core/auth/`): شاشات Login / Register + Auth State Signal + HTTP Interceptor + Route Guards (`authGuard`, `ownerGuard`) + زر Sign Out في الـ TopNavBar.
-- [ ] اختبارات Integration في Spring: مجهول يأخذ `401`، عميل على مسار مالك يأخذ `403`، إيميل مكرر يأخذ `409`.
+- [x] إضافة `spring-boot-starter-security`, `spring-boot-starter-oauth2-resource-server`, `spring-boot-starter-security-test` في `foodhub/pom.xml`.
+- [x] Flyway Migration `V2__users_and_ownership.sql`:
+  - [x] جدول `users` (`id`, `full_name`, `email` UNIQUE case-insensitive, `password_hash`, `role` `CUSTOMER`/`OWNER`, `created_at`).
+  - [x] ربط كل مطعم بمالكه (`owner_id` FK على `restaurants` مع فهرس).
+- [x] تطبيق Register/Login/Logout/Me Endpoints (`POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`) بـ **JWT HS256** و`BCryptPasswordEncoder` (بدون قبول أي `role` من المتصفح، مع `JWT_SECRET` إلزامي >= 32 بايت).
+- [x] تطبيق سياسة الصلاحيات في `SecurityConfig`:
+  - [x] المسارات العامة: `GET /api/restaurants/**`, `GET /api/health`, `POST /api/auth/register`, `POST /api/auth/login`.
+  - [x] مسارات محمية بـ `401 ProblemDetail` للمجهول و`403 ProblemDetail` للصلاحية الخطأ.
+  - [x] مسارات المالك (`/api/owner/**`): تتطلب `ROLE_OWNER` + تحقق ملكية المطعم (`restaurant.owner.id == currentUser.id`) على السيرفر في `OwnerRestaurantController`.
+- [x] في Angular (`core/auth/`, `features/auth/`, `features/owner/`, `shared/components/`): `AuthService` + `authInterceptor` + `authGuard`/`ownerGuard`/`guestOnlyGuard` + شاشات `/login` و`/register` + `TopbarComponent` المشترك + هيكل `/owner` متصل بـ `/api/owner/restaurant`.
+- [x] اختبارات Integration في Spring (`AuthAndOwnershipTests` — 8/8 خضراء) واختبارات Vitest في Angular (`auth.interceptor.spec.ts`, `auth.guards.spec.ts` — 10/10 خضراء).
 
 **Definition of Done (المرحلة 2):** كل مسار محمي يرفض المجهول بـ `401` والصلاحية الخطأ بـ `403` مع اختبارات آلية خضراء، ولا توجد كلمات مرور إنتاج ثابتة في الكود.
 
@@ -211,4 +211,5 @@
 | 2026-12-25 | المرحلة 1 — خطوة 1 (Git + Hygiene) | تهيئة Git monorepo في الجذر (وإزالة `foodAngular/.git` الافتراضي)، إضافة `.gitignore` جذري و`.env.example` و`README.md`، فصل كلمة مرور DB من `application.yaml`، وأول Commit نظيف |
 | 2026-12-25 | المرحلة 1 — خطوة 2 (Database + Flyway) | إضافة Flyway (`V1__init_schema.sql`) + `ddl-auto: validate` + `R__dev_seed.sql` (dev-only) + إصلاح `database/seed.sql` + `docker-compose.yml`؛ التحقق بنجاح على DB فاضية (dev/prod) وترقية `foodhub` الحية إلى 8 مطاعم / 64 وجبة |
 | 2026-12-26 | المرحلة 1 — خطوة 3 (إكمال المرحلة 1 بالكامل!) | CORS مركزي، `RestaurantResponse` DTO و`GET /api/restaurants/{id}`، `GlobalExceptionHandler` (`ProblemDetail`)، فحص DB حقيقي في `/api/health`، Angular Dev Proxy + `API_BASE_URL`، `paramMap` تفاعلي، صفحة 404، `RenderMode.Client`، توحيد اللغة الإنجليزية، 5 اختبارات MockMvc + 6 اختبارات Vitest خضراء |
-| — | المرحلة 2 (القادمة) | *التالي: حسم `D3` (Session Cookies vs JWT) وبدء Authentication & Ownership (Spring Security)* |
+| 2026-12-26 | المرحلة 2 (Authentication & Ownership — JWT) | Flyway `V2__users_and_ownership.sql`، `SecurityConfig` + JWT HS256 + BCrypt، `/api/auth/**` و`/api/owner/**` بملكية المطعم (`BR-09`)، `DevOwnerSeeder` (dev-only)، `AuthService` + `authInterceptor` + Guards + `/login`, `/register`, `/owner` + `TopbarComponent`؛ 8/8 اختبارات Spring و10/10 اختبارات Angular خضراء |
+| — | المرحلة 3 (القادمة) | *التالي: السلة لمطعم واحد، العناوين، `POST /api/orders` (COD + BigDecimal + Snapshots)، وشاشة My Orders* |

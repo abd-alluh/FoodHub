@@ -15,7 +15,7 @@
 |---|---|---|
 | **Sprint 0 — التأسيس والبيئة** | 100% ✅ | Git monorepo + `.gitignore` + `README.md` + `.env.example` + Flyway (`V1__init_schema.sql`) + `ddl-auto: validate` + Dev Seed + `docker-compose.yml` + CORS المركزي + Angular Proxy + `ProblemDetail` + Health يفحص DB |
 | **Sprint 1 — التصفّح والمنيو** | 100% ✅ | شاشات المطاعم والمنيو + `GET /api/restaurants/{id}` + `404` حقيقي + `paramMap` تفاعلي + فلاتر cuisines ديناميكية + صفحة 404 + توحيد اللغة + 5 اختبارات Spring + 6 اختبارات Angular خضراء |
-| **Sprint 2 — الهوية والصلاحيات (Auth)** | 0% | `spring-boot-starter-security` غير مضاف أصلًا في `pom.xml` |
+| **Sprint 2 — الهوية والصلاحيات (Auth)** | 100% ✅ | Spring Security + JWT HS256 + BCrypt + Flyway `V2` (`users`, `owner_id`) + `/api/auth/**` + `/api/owner/restaurant(s)` (`401`/`403` + `BR-09`) + Angular `AuthService`/`authInterceptor`/Guards + `/login`, `/register`, `/owner` + `TopbarComponent` |
 | **Sprint 3 — السلة والطلب الكاش (Checkout & Orders)** | 0% | غير مبني لا في الباك إند ولا في الفرونت إند (رغم إن النص في الصفحة الرئيسية بيعد بيه) |
 | **Sprint 4 — بوابة صاحب المطعم (Owner Portal)** | 0% | التصميم جاهز في `ux/` فقط؛ مفيش API أو شاشات في Angular |
 | **Sprint 5 — الجودة والنشر (Quality & Deploy)** | ~10% | `npm run build` ناجح، لكن اختبار Angular بيفشل واختبار Spring وحيد وفاضي، ومفيش CI أو إعداد إنتاج |
@@ -79,6 +79,12 @@
   - [x] `proxy.conf.json` + `API_BASE_URL` في Angular + `RenderMode.Client` + `NotFoundComponent` (`**`) + `paramMap` تفاعلي + `cuisines` ديناميكية + `focus-within` لحقل البحث + توحيد اللغة الإنجليزية.
   - [x] 5 اختبارات MockMvc في Spring Boot + 6 اختبارات Vitest في Angular — كلها خضراء.
 
+- [x] **المرحلة 2 — الهوية والصلاحيات (2026-12-26):**
+  - [x] `V2__users_and_ownership.sql` (جدول `users` وفهرس إيميل case-insensitive وعمود `restaurants.owner_id`).
+  - [x] `SecurityConfig`, `JwtService`, `AuthService`, `AuthController`, `OwnerRestaurantController`, و`DevOwnerSeeder` (معطّل افتراضيًا في الإنتاج).
+  - [x] Angular `core/auth/` (`AuthService`, `authInterceptor`, `authGuard`, `ownerGuard`, `guestOnlyGuard`), `shared/components/topbar.component.ts`, `features/auth/` (`/login`, `/register`), و`features/owner/` (`/owner`).
+  - [x] `8/8` اختبارات Spring Boot MockMvc + `10/10` اختبارات Angular Vitest خضراء.
+
 ---
 
 ## 4. نتائج الفحص الحيّ الأخير (2026-12-26)
@@ -88,9 +94,9 @@
 |---|---|---|
 | Git Monorepo (جذر `FoodHub`) | مهيأ على `main` + فروع نظيفة للمرحلة 1 بدون أسرار أو ملفات DB | ✅ ناجح |
 | Flyway + `ddl-auto: validate` | نجح على DB فاضية (`dev`: 8 مطاعم/64 وجبة، `prod`: 0 مطاعم) وعلى `foodhub` الحية | ✅ ناجح |
-| اختبارات Spring Boot (`mvnw test`) | `5/5` اختبارات MockMvc ناجحة (`health`, `restaurants`, `menu`, `404/400 ProblemDetail`, `CORS`) | ✅ ناجح |
-| اختبارات Angular (`npm test -- --watch=false`) | `3` ملفات / `6/6` اختبارات Vitest ناجحة | ✅ ناجح |
-| بناء Angular (`npm run build`) | نجح (`exit 0`, `317.98 kB` initial, `Prerendered 0 static routes`) | ✅ ناجح |
+| اختبارات Spring Boot (`mvnw test`) | `8/8` اختبارات MockMvc ناجحة (`health`, `restaurants`, `menu`, `404/400`, `CORS`, `register/login/me`, `401/403`, وملكية المطاعم `BR-09`) | ✅ ناجح |
+| اختبارات Angular (`npm test -- --watch=false`) | `5` ملفات / `10/10` اختبارات Vitest ناجحة | ✅ ناجح |
+| بناء Angular (`npm run build`) | نجح (`exit 0`, `396.23 kB` initial, `Prerendered 0 static routes`) | ✅ ناجح |
 | الـ API الحي (`http://localhost:8080`) | `/api/health` (`200`, `database: UP`), `/api/restaurants/1` (`200`), `/999999` و`/999999/menu` (`404 ProblemDetail`), `/abc` (`400 ProblemDetail`) | ✅ ناجح |
 
 ### ما لم يُتحقّق منه بعد
@@ -108,11 +114,10 @@
 - `RestaurantResponse` DTO + `GET /api/restaurants/{id}` + `404` حقيقي + `GlobalExceptionHandler` (`ProblemDetail`) + `HealthController` يفحص DB.
 - إصلاح وتوسيع اختبارات Angular (`6/6`) وSpring Boot (`5/5`) + `NotFoundComponent` (`**`) + `paramMap` التفاعلي + توحيد اللغة + `focus-within` لحقل البحث + تعديل نص الصفحة الرئيسية ليعكس الوضع الحالي بصدق.
 
-### ⬜ المتبقي لـ `v1.0` (المراحل 2 إلى 6)
-1. **غياب الهوية والصلاحيات (المرحلة 2):** إضافة `spring-boot-starter-security` وجدول `users` (`CUSTOMER` / `OWNER`) وملكية المطاعم (`BR-09`).
-2. **غياب التدفق الأساسي للطلب الكاش (المرحلة 3):** السلة لمطعم واحد (`BR-01`)، العناوين، `POST /api/orders` داخل `@Transactional` بحساب السيرفر والـ Snapshot (`BR-02..BR-08`)، وشاشة **My Orders**.
-3. **غياب بوابة صاحب المطعم الرفيعة (المرحلة 4):** عرض الطلبات الواردة، State Machine صارمة (`BR-10`)، والتحكم في توفر الوجبات.
-4. **عزل قاعدة الاختبار وCI والنشر (المراحل 5–6):** قاعدة اختبار معزولة في Spring، فحص بصري Responsive، GitHub Actions CI، Dockerfiles، وDeploy حيّ.
+### ⬜ المتبقي لـ `v1.0` (المراحل 3 إلى 6)
+1. **غياب التدفق الأساسي للطلب الكاش (المرحلة 3):** السلة لمطعم واحد (`BR-01`)، العناوين، `POST /api/orders` داخل `@Transactional` بحساب السيرفر والـ Snapshot (`BR-02..BR-08`)، وشاشة **My Orders**.
+2. **غياب بوابة صاحب المطعم التشغيلية (المرحلة 4):** عرض الطلبات الواردة، State Machine صارمة (`BR-10`)، والتحكم في توفر الوجبات (الهيكل المحمي بـ JWT جاهز في `/owner`).
+3. **عزل قاعدة الاختبار وCI والنشر (المراحل 5–6):** قاعدة اختبار معزولة في Spring، فحص بصري Responsive، GitHub Actions CI، Dockerfiles، وDeploy حيّ.
 
 ---
 
@@ -128,7 +133,7 @@
 | **BR-06** | حفظ Snapshot لاسم وسعر الوجبة في `OrderItem` | ⬜ لم يبدأ |
 | **BR-07** | الإجمالي = مجموع `(الكمية × السعر الحالي)` + رسوم التوصيل | ⬜ لم يبدأ |
 | **BR-08** | إنشاء الطلب وعناصره في Transaction واحدة | ⬜ لم يبدأ |
-| **BR-09** | العميل يرى طلباته فقط؛ المالك يدير مطعمه فقط | ⬜ لم يبدأ |
+| **BR-09** | العميل يرى طلباته فقط؛ المالك يدير مطعمه فقط | 🟨 مطبّق على `/api/owner/**` (تم التحقق منه في `AuthAndOwnershipTests`)، وسيُطبّق على الطلبات في المرحلة 3 |
 | **BR-10** | رفض انتقالات حالة الطلب غير الصالحة | ⬜ لم يبدأ |
 | **BR-11** | أخطاء API موحدة وواضحة بدون Stack Traces | ✅ مطبّق عبر `GlobalExceptionHandler` (`ProblemDetail`) و`include-stacktrace: never` |
 | **BR-12** | Idempotency key لمنع تكرار الطلب (تحسين لاحق) | ⏭️ مؤجل لما بعد v1.0 |

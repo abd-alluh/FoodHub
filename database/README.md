@@ -32,7 +32,10 @@ You can use **any** PostgreSQL 19 instance listening on `localhost:5432` with an
 
 - When Spring Boot starts, **Flyway** applies `V1__init_schema.sql` automatically on a fresh database (or baselines existing Hibernate tables at `V1`).
 - When `FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/dev-seed` is set in `.env` (or `--spring.profiles.active=dev`), Flyway also runs `R__dev_seed.sql` idempotently to populate all **8 restaurants** and **64 menu items** (48 available, 16 unavailable with out-of-stock ingredients).
-- **Production safety:** `FLYWAY_LOCATIONS` defaults to `classpath:db/migration` only, so sample restaurants are never seeded automatically in production.
+- When `DEV_SEED_ENABLED=true` is set in `.env` (local dev only — defaults to `false` in production), `DevOwnerSeeder` also creates two local-dev owner accounts using `DEV_OWNER_PASSWORD` (default `OwnerDev123!`):
+  - `owner.napoli@foodhub.local` → owns **Napoli Brick Oven**
+  - `owner.cedar@foodhub.local` → owns **Cedar & Smoke**
+- **Production safety:** `FLYWAY_LOCATIONS` defaults to `classpath:db/migration` only and `DEV_SEED_ENABLED` defaults to `false`, so neither sample restaurants nor dev owner accounts are ever seeded in production.
 
 ### Optional Project-Local Cluster Scripts (`database/data`)
 If you prefer running an isolated PostgreSQL 19 cluster inside `database/data` instead of the Windows service, stop the Windows `postgresql-x64-19` service first so port `5432` is free, then run:

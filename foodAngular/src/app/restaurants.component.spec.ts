@@ -1,3 +1,4 @@
+import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -20,6 +21,7 @@ describe('RestaurantsComponent', () => {
       imports: [RestaurantsComponent],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
         { provide: RestaurantsService, useValue: serviceStub },
       ],
     }).compileComponents();
@@ -50,6 +52,7 @@ describe('RestaurantsComponent', () => {
       imports: [RestaurantsComponent],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
         { provide: RestaurantsService, useValue: serviceStub },
       ],
     }).compileComponents();

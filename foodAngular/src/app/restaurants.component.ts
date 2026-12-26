@@ -3,30 +3,15 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Restaurant } from './restaurant';
 import { RestaurantsService } from './restaurants.service';
+import { TopbarComponent } from './shared/components/topbar.component';
 
 @Component({
   selector: 'app-restaurants',
   standalone: true,
-  imports: [CurrencyPipe, RouterLink],
+  imports: [CurrencyPipe, RouterLink, TopbarComponent],
   template: `
     <div class="app-shell">
-      <header class="topbar">
-        <div class="topbar-inner">
-          <a class="brand" routerLink="/restaurants" aria-label="FoodHub home">
-            <span class="brand-mark" aria-hidden="true">F</span>
-            <span>FoodHub</span>
-          </a>
-
-          <nav class="primary-nav" aria-label="Main navigation">
-            <a class="nav-link" routerLink="/restaurants" aria-current="page">Restaurants</a>
-          </nav>
-
-          <span class="delivery-note">
-            <span class="delivery-dot" aria-hidden="true"></span>
-            Cash on delivery
-          </span>
-        </div>
-      </header>
+      <app-topbar />
 
       <main class="page">
         <section class="hero" aria-labelledby="page-title">

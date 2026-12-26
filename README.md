@@ -8,17 +8,17 @@ A full-stack food ordering web application built with **Angular**, **Spring Boot
 
 FoodHub is being built iteratively toward a **Real Shippable MVP (`v1.0`)** — neither a read-only demo nor an over-scoped enterprise platform.
 
-### Working Today (Phase 1 Complete — Foundation & Browse)
+### Working Today (Phase 1 & Phase 2 Complete — Foundation, Browse & JWT Auth)
 - **Public restaurant storefront (`/restaurants`):** search by restaurant or cuisine, dynamic cuisine filter chips, open/closed status badges, delivery fees in `EGP`, keyboard-accessible focus states, and loading/empty/error states.
 - **Restaurant menu page (`/restaurants/:id/menu`):** reactive route parameters, `GET /api/restaurants/{id}` + `/menu` loading, dynamic meal categories, ingredients list, closed-restaurant banner, unified English availability badges, and out-of-stock ingredient notes.
+- **Authentication & Role/Ownership Security (`/login`, `/register`, `/owner`):** Spring Security + stateless **JWT Bearer** (`HS256`) + BCrypt hashing, `CUSTOMER` & `OWNER` roles, Angular `AuthService` + `authInterceptor` + `authGuard`/`ownerGuard`, server-enforced restaurant ownership (`BR-09`), and owner portal shell (`GET /api/owner/restaurant`).
 - **404 fallback page (`**`):** clean not-found view with navigation back to `/restaurants`.
-- **REST API (`foodhub`):** `GET /api/health` (live PostgreSQL connectivity check), `GET /api/restaurants`, `GET /api/restaurants/{id}`, `GET /api/restaurants/{id}/menu`, centralized env-driven CORS (`CORS_ALLOWED_ORIGINS`), and global RFC 9457 `ProblemDetail` error handling.
-- **Database migrations & dev seed:** **Flyway** (`V1__init_schema.sql`) + Hibernate `ddl-auto: validate` + separated dev-only repeatable seed (`8` restaurants / `64` meals) + `docker-compose.yml` for PostgreSQL 19.
-- **Tests:** 5 Spring Boot MockMvc integration tests + 6 Angular Vitest unit tests, all passing.
+- **REST API (`foodhub`):** `GET /api/health` (live PostgreSQL check), `GET /api/restaurants`, `GET /api/restaurants/{id}`, `GET /api/restaurants/{id}/menu`, `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `GET /api/owner/restaurant`, `GET /api/owner/restaurants/{id}`, centralized CORS (`CORS_ALLOWED_ORIGINS`), and global RFC 9457 `ProblemDetail` error handling.
+- **Database migrations & dev seed:** **Flyway** (`V1__init_schema.sql`, `V2__users_and_ownership.sql`) + Hibernate `ddl-auto: validate` + separated dev-only repeatable seed (`8` restaurants / `64` meals) + optional dev-only owner seeder (`DEV_SEED_ENABLED=false` by default) + `docker-compose.yml` for PostgreSQL 19.
+- **Tests:** 8 Spring Boot MockMvc integration tests + 10 Angular Vitest unit tests, all passing.
 - **Design system & UX prototype (`ux/`):** WCAG AA color/typography tokens (`ux/DESIGN.md`) and full interactive MVP prototype (`ux/index.html`).
 
 ### Planned for `v1.0` (Next Phases — see [docs/to-do-plan.md](docs/to-do-plan.md))
-- **Phase 2 — Authentication & Authorization:** `Spring Security`, `CUSTOMER` / `OWNER` roles, server-side ownership checks (`401`/`403`).
 - **Phase 3 — Customer End-to-End Ordering:** single-restaurant cart (`1..20` qty), delivery addresses, atomic `POST /api/orders` with server-side `BigDecimal` pricing & order-item snapshots, and **My Orders** tracking.
 - **Phase 4 — Thin Owner Portal:** incoming order queue with strict status transitions (`PLACED → ACCEPTED → PREPARING → READY` or `PLACED → REJECTED`) and meal availability control.
 - **Phase 5–6 — Quality Gates & Deploy:** isolated backend test DB, responsive QA, GitHub Actions CI, Dockerfiles, and live deployment.
@@ -125,6 +125,10 @@ Store local values in `.env` (git-ignored) or export them in your shell / deploy
 | `DB_PASSWORD` | Yes | *(empty)* | PostgreSQL database password |
 | `FLYWAY_LOCATIONS` | No | `classpath:db/migration` | Flyway migration locations. Add `,classpath:db/dev-seed` in local dev only; keep default in production |
 | `CORS_ALLOWED_ORIGINS` | No | `http://localhost:4200` | Comma-separated allowed frontend origins for `/api/**` |
+| `JWT_SECRET` | Yes | *(empty — required)* | Random HS256 JWT signing secret (at least 32 bytes) |
+| `JWT_EXPIRATION_SECONDS` | No | `86400` | JWT token lifetime in seconds (default 24 hours) |
+| `DEV_SEED_ENABLED` | No | `false` | Set `true` in local dev only to seed sample owner accounts (`owner.napoli@foodhub.local`, `owner.cedar@foodhub.local`); keep `false` in production |
+| `DEV_OWNER_PASSWORD` | No | `OwnerDev123!` | Password used only when `DEV_SEED_ENABLED=true` in local dev |
 
 ---
 
@@ -143,7 +147,7 @@ npm test -- --watch=false
 npm run build
 ```
 
-> **Current status note (2026-12-26):** All 5 Spring Boot MockMvc tests (`.\mvnw.cmd test`), all 6 Angular Vitest unit tests (`npm test -- --watch=false`), and the Angular production build (`npm run build`) pass. Angular dev server proxies `/api` to `http://localhost:8080` via `foodAngular/proxy.conf.json`.
+> **Current status note (2026-12-26):** All 8 Spring Boot MockMvc tests (`.\mvnw.cmd test`), all 10 Angular Vitest unit tests (`npm test -- --watch=false`), and the Angular production build (`npm run build`) pass. Angular dev server proxies `/api` to `http://localhost:8080` via `foodAngular/proxy.conf.json`.
 
 ---
 
