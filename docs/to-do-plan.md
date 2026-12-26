@@ -177,20 +177,19 @@
 
 ---
 
-### المرحلة 6 — الرفع والنشر الحقيقي (GitHub + Live Deploy)
-> **الهدف:** مشروع منشور على GitHub وعلى رابط عام شغال يقدر أي شخص يجرّبه.
+### المرحلة 6 — الرفع على GitHub وعرض البروتوتايب التفاعلي (GitHub & Prototype Showcase) ✅
+> **الهدف:** مستودع GitHub نظيف وموثّق بالكامل، مع رابط عرض حيّ للبروتوتايب التفاعلي عبر GitHub Pages ولقطات شاشة حقيقية وCI أخضر (تم تأجيل استضافة السيرفر السحابي والـ Dockerfiles باختيار المستخدم).
 
-- [ ] إنشاء `Dockerfile` للـ Backend (Multi-stage build) وللـ Frontend (أو Nginx/Reverse Proxy)، واختبار التشغيل الكامل محليًا عبر Docker Compose.
-- [ ] كتابة `README.md` نهائي صادق ومنظم يحتوي على:
-  - وصف واضح للمشروع («تطبيق طلب طعام COD — v1.0» وليس ادعاء «منصة توصيل كاملة»).
-  - رابط التشغيل الحيّ + حسابات تجربة آمنة (لو مفعّلة في بيئة ديمو منفصلة) بدون نشر أسرار حقيقية.
-  - ما يعمل الآن في v1.0 + خريطة الطريق الواضحة لـ v1.1 / v2.0.
-  - لقطات شاشة حقيقية + شرح سريع للـ Architecture وقواعد الأعمال (`BR-01..BR-11`) + خطوات التشغيل المحلي.
-- [ ] رفع المشروع على GitHub بعد مراجعة نهائية لعدم وجود أي كلمة مرور أو بيانات حساسة في الـ Git history.
-- [ ] Deploy على بيئة الإنتاج (PostgreSQL managed + Spring Boot + Angular مع HTTPS/TLS، مع تعطيل dev seed في الإنتاج وتشغيل Flyway).
-- [ ] Smoke Test كامل على رابط الإنتاج: Browse → Cart → Register/Login → COD Order → Owner Accept/Prepare/Ready → Customer sees `READY` → فحص الـ Health endpoint والـ logs.
+- [x] التقاط لقطات شاشة حقيقية من تطبيق Angular الحيّ (`docs/screenshots/storefront-desktop.png`, `menu-cart-desktop.png`, `menu-cart-mobile.png`).
+- [x] إضافة workflow نشر GitHub Pages (`.github/workflows/pages.yml`) لعرض البروتوتايب التفاعلي `ux/index.html` أونلاين على `https://abd-alluh.github.io/FoodHub/`.
+- [x] كتابة `README.md` نهائي صادق ومنظم يحتوي على:
+  - Badges لحالة CI وGitHub Pages + رابط البروتوتايب التفاعلي الحيّ.
+  - لقطات الشاشة الحقيقية (ديسكتوب وموبايل).
+  - ما يعمل الآن في `v1.0` + ما هو مؤجل لـ `v1.1` / `v2.0` + جدول قواعد الأعمال (`BR-01..BR-11`) + خطوات التشغيل المحلي ومتغيرات البيئة والاختبارات.
+- [x] مراجعة نهائية كاملة لتاريخ Git (Zero secrets / Zero `.env` / Zero `database/data`) وإنشاء ريبو `abd-alluh/FoodHub` ورفع فرع `main` وتفعيل GitHub Pages.
+- [ ] *(مؤجل حسب قرار المستخدم):* Multi-stage Dockerfiles والنشر السحابي المدفوع للباك إند والداتابيز.
 
-**Definition of Done (المرحلة 6):** رابط حيّ شغال + GitHub repo نظيف + توثيق صادق + تجربة End-to-End متحققة على الإنتاج.
+**Definition of Done (المرحلة 6 — GitHub Showcase):** GitHub repo نظيف + CI أخضر + رابط GitHub Pages شغال للبروتوتايب + توثيق صادق بلقطات شاشة حقيقية. ✅
 
 ---
 
@@ -216,4 +215,4 @@
 | 2026-12-26 | المرحلة 3 (Customer Cart, Checkout & My Orders) | Flyway `V3__addresses_and_orders.sql`، `AddressController` و`OrderController`/`OrderService` الذري (`BR-01..BR-09`)، `CartService` بـ Signals + BR-01 modal، شاشات `/cart`, `/checkout`, `/orders`, `/orders/:id` بـ `OrderProgressStepper`؛ 11/11 اختبارات Spring و15/15 اختبارات Angular + build خضراء |
 | 2026-12-26 | المرحلة 4 (Thin Owner Portal) | `OrderStatus.canTransitionTo` (`BR-10`), `OwnerPortalService` + `OwnerOrderController` + `OwnerMenuController` + `PATCH /restaurant/open`، واجهة `/owner` الكاملة (Incoming Orders + Menu Management + فتح/إغلاق المطبخ)؛ `14/14` اختبارات Spring و`17/17` اختبارات Angular + build خضراء |
 | 2026-12-26 | المرحلة 5 (Quality Gates & GitHub Actions CI) | عزل قاعدة الاختبار `foodhub_test` (`@ActiveProfiles("test")` + `application-test.yaml` + `01-create-test-db.sql`)، إزالة تحذيرات الـ build/validator، إضافة `.github/workflows/ci.yml` (`postgres:19` + Java 25 + Node 24)، وفحص المتصفح الحي على `1280px` & `375px` مع إصلاح 3 عيوب CSS موبايل (0 أخطاء Console، 0 overflow) |
-| — | المرحلة 6 (القادمة) | *التالي: Multi-stage Dockerfiles (`foodhub` و`foodAngular`/Nginx) + الرفع على GitHub + Deploy حيّ* |
+| 2026-12-26 | المرحلة 6 (GitHub Release & Interactive Prototype Showcase) | دمج تحسينات `database/start.ps1` و`application.yaml`، التقاط 3 لقطات شاشة حقيقية (`docs/screenshots/`)، إضافة GitHub Pages workflow (`pages.yml`) لعرض `ux/index.html` أونلاين، إنهاء `README.md` الاحترافي، فحص أمان تاريخ Git بالكامل، وإنشاء ورفع ريبو `abd-alluh/FoodHub` |

@@ -8,8 +8,7 @@
 
 ## 1. ملخص سريع للحالة الحالية
 
-المشروع حاليًا أنجز **المراحل 1 و2 و3 و4 و5 بالكامل (الدورة التشغيلية الكاملة + بوابات الجودة والاختبار المعزول وفحص الموبايل والـ CI)**.  
-المتبقي فقط للرفع والإطلاق النهائي هو **المرحلة 6 (Multi-stage Dockerfiles والرفع على GitHub والـ Deploy الحيّ)**.
+المشروع أتمّ **جميع مراحل بناء وتجهيز `v1.0` للرفع على GitHub (المراحل 1 إلى 6 — GitHub + Interactive Prototype عبر GitHub Pages)**: الدورة التشغيلية الكاملة للعميل وصاحب المطعم، عزل قاعدة الاختبارات، فحص التجاوب، GitHub Actions CI، ولقطات الشاشة الحقيقية مع عرض البروتوتايب التفاعلي.
 
 | المحور | التقدم التقريبي | الحالة الحالية |
 |---|---|---|
@@ -19,7 +18,7 @@
 | **Sprint 3 — السلة والطلب الكاش (Checkout & Orders)** | 100% ✅ | Flyway `V3` (`addresses`, `orders`, `order_items`) + `/api/addresses/**` + `/api/orders/**` (`@Transactional`, `BigDecimal`, Snapshots, `BR-01..BR-09`) + Angular `CartService`, Menu Cart Sidebar/Modal, `/cart`, `/checkout`, `/orders`, `/orders/:id` |
 | **Sprint 4 — بوابة صاحب المطعم (Owner Portal)** | 100% ✅ | `/api/owner/orders` + `PATCH /status` (`BR-10` State Machine) + `PATCH /restaurant/open` + `/api/owner/menu` (`GET/POST/PUT` + `PATCH /availability`) + شاشة `/owner` كاملة (طابور الطلبات + إدارة المنيو والتوفر + فتح/إغلاق المطبخ) |
 | **Sprint 5 — الجودة والـ CI (Quality Gates)** | 100% ✅ | قاعدة اختبار معزولة `foodhub_test` (`@ActiveProfiles("test")` + `application-test.yaml`) + `14/14` Spring (صفر تحذيرات) + `17/17` Angular + `npm run build` + فحص Responsive حي (`1280px` & `375px`، صفر أخطاء Console وإصلاح 3 عيوب موبايل) + `.github/workflows/ci.yml` |
-| **Phase 6 — التغليف والنشر (Deploy)** | 0% | متبقي Multi-stage Dockerfiles + GitHub push + Deploy حيّ + Smoke Test |
+| **Phase 6 — GitHub وملف عرض البروتوتايب** | 100% ✅ | لقطات شاشة حقيقية (`docs/screenshots/`) + `README.md` نهائي بـ Badges وجدول `BR-01..BR-11` + GitHub Pages (`pages.yml`) لعرض `ux/index.html` أونلاين + مراجعة أمان شاملة لتاريخ Git + الرفع على GitHub (`abd-alluh/FoodHub`) |
 
 ---
 
